@@ -1,0 +1,105 @@
+{{define "provider_booking_detail.html"}}{{template "base" .}}{{block "shell" .}}
+{{template "topbar" .}}
+{{$b := .Data.Booking}}
+<div class="wrap app-shell" style="max-width:720px" data-testid="pb-detail">
+  <div class="row mt-2 mb-2">
+    <a class="btn btn-ghost btn-sm" href="/provider/bookings">← Bookings</a>
+    <span class="pill {{statusClass $b.Status}}" data-testid="booking-status">{{statusLabel $b.Status}}</span>
+    <span class="tiny muted">{{$b.Ref}}</span>
+  </div>
+
+  {{if eq $b.Status "requested"}}<div class="card mb-2" style="background:var(--warn-soft);border-color:transparent">
+    <b>⏳ Client waiting for your confirmation</b>
+    <p class="small mt-1">Confirm to lock in the booking — or decline (client gets a full refund). Expires automatically in 60 min.</p>
+    <div class="row mt-2">
+      <form method="post" action="/provider/bookings/{{$b.ID}}/accept"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-primary" type="submit" data-testid="accept-btn">✓ Accept booking</button></form>
+      <form method="post" action="/provider/bookings/{{$b.ID}}/decline" onsubmit="return ggConfirm('Decline and fully refund the client?')"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-danger" type="submit" data-testid="decline-btn">Decline</button></form>
+    </div>
+  </div>{{end}}
+
+  <div class="card mb-2">
+    <h3 class="section-title">{{$b.ServiceName}}</h3>
+    <div class="grid grid-2">
+      <div class="col"><span class="tiny muted">CLIENT</span><b>{{$b.ClientName}}</b><span class="small muted">{{$b.ClientPhone}}</span></div>
+      <div class="col"><span class="tiny muted">WHEN</span><b>{{ftime $b.ScheduledStart $.TZ}}</b><span class="small muted">{{$b.DurationMinutes}} min</span></div>
+      <div class="col"><span class="tiny muted">WHERE</span><b class="small">{{$b.Address}}</b><span class="small muted">📍 {{printf "%.1f" $b.DistanceKm}} km · {{$b.ClientTZ}}</span></div>
+      <div class="col">
+        <span class="tiny muted">PAYOUT TO YOU</span><b style="color:var(--sage)" data-testid="est-net">{{money $b.ProviderShareCents}}</b>
+        <span class="tiny muted">est. net: {{money $b.TotalCents}} − commission {{money $b.CommissionCents}} − processing</span>
+      </div>
+    </div>
+    {{if $b.Notes}}<p class="small mt-2" style="background:var(--cream);border-radius:10px;padding:8px 12px">📝 “{{$b.Notes}}”</p>{{end}}
+    {{if eq $b.Status "in_progress"}}
+    <div class="row mt-3" data-testid="complete-row">
+      {{if $b.ConfirmCode}}
+      <div class="card-flat grow">
+        <b>🔑 Confirmation code (read this to your client):</b>
+        <div style="font-family:var(--font-display);font-size:2.4rem;letter-spacing:8px;color:var(--coral-deep)" data-testid="confirm-code">{{$b.ConfirmCode}}</div>
+        <p class="tiny muted">The client enters this on their phone — the balance is charged only after they confirm.</p>
+      </div>
+      {{else}}
+      <form method="post" action="/provider/bookings/{{$b.ID}}/complete"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+        <button class="btn btn-ok" type="submit" data-testid="complete-btn">✓ Finish service — get confirmation code</button>
+      </form>
+      {{end}}
+      <form method="post" action="/provider/bookings/{{$b.ID}}/noshow" onsubmit="return ggConfirm('Mark client as no-show? You must have started the service, and the balance will be charged.')">
+        <input type="hidden" name="csrf" value="{{$.CSRF}}">
+        <input class="input" name="evidence" placeholder="No-show evidence (what happened, photo link) — required" style="min-width:220px" data-testid="noshow-evidence">
+        <button class="btn btn-danger" type="submit" data-testid="noshow-btn">Client no-show</button>
+      </form>
+    </div>
+    {{end}}
+    {{if eq $b.Status "confirmed"}}
+    <button class="btn btn-ok mt-3" onclick="ggStartService({{$b.ID}}, '{{$.CSRF}}')" data-testid="start-btn">▶ Start service</button>
+    {{end}}
+  </div>
+
+  {{if .Data.Addons}}
+  <div class="card mb-2"><h3 class="section-title">Add-ons</h3>
+    {{range .Data.Addons}}<div class="row-between small"><span>{{.Name}}</span><b>{{money .PriceCents}}</b></div>{{end}}
+  </div>{{end}}
+
+  {{if .Data.Review}}
+  <div class="card mb-2">
+    <h3 class="section-title">Client review</h3>
+    <div class="row-between"><span class="stars">{{stars .Data.Review.Rating}}</span><span class="tiny muted">{{fdate .Data.Review.CreatedAt $.TZ}}</span></div>
+    <b class="small mt-1">{{.Data.Review.Title}}</b>
+    <p class="small">{{.Data.Review.Body}}</p>
+    {{if .Data.Review.Tags}}<div class="tag-cloud">{{range .Data.Review.TagList}}<span class="chip chip-sage">{{.}}</span>{{end}}</div>{{end}}
+    {{if .Data.Review.Reply}}<div class="reply-box mt-2"><b>Your reply:</b> {{.Data.Review.Reply}}</div>
+    {{else}}<form method="post" action="/provider/bookings/{{$b.ID}}/reply" class="row mt-2"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input class="input grow" name="reply" placeholder="Reply to this review…"><button class="btn btn-dark btn-sm" type="submit">Reply</button></form>{{end}}
+  </div>
+  {{end}}
+
+  <div class="card">
+    <h3 class="section-title">Chat with {{$b.ClientName}}</h3>
+    <div class="chat" id="chat" data-testid="chat">
+      {{range .Data.Messages}}
+      <div class="msg {{if eq .SenderID $b.ProviderID}}me{{else}}them{{end}} {{if eq .Kind "system"}}system{{end}}" data-testid="msg">
+        {{if eq .Kind "system"}}<span class="small">{{.Body}}</span>{{else}}{{.Body}}<small>{{.SenderName}} · {{ftimeShort .CreatedAt $.TZ}}</small>{{end}}
+      </div>
+      {{end}}
+    </div>
+    {{if and (ne $b.Status "cancelled") (ne $b.Status "refunded")}}
+    <form method="post" action="/provider/bookings/{{$b.ID}}/message" class="chat-form" data-testid="chat-form">
+      <input type="hidden" name="csrf" value="{{$.CSRF}}">
+      <input class="input" name="body" placeholder="Message {{$b.ClientName}}…" required maxlength="2000" data-testid="chat-input">
+      <button class="btn btn-dark btn-sm" type="submit">Send</button>
+    </form>
+    {{end}}
+  </div>
+</div>
+{{template "tabbar" .}}
+{{end}}{{block "scripts" .}}
+<script>
+function ggStartService(id, csrf) {
+  fetch('/provider/bookings/' + id + '/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'csrf=' + encodeURIComponent(csrf)
+  }).then(function (r) { location.href = '/provider/bookings/' + id; });
+}
+var chat = document.getElementById('chat');
+if (chat) chat.scrollTop = chat.scrollHeight;
+</script>
+{{end}}{{end}}

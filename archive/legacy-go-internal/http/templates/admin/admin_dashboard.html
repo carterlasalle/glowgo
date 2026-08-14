@@ -1,0 +1,75 @@
+{{define "admin_dashboard.html"}}{{template "base" .}}{{block "shell" .}}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <a class="logo mb-2" href="/admin">glow<span class="sun">go</span> <span class="tiny" style="opacity:.6">ops</span></a>
+    <a href="/admin" class="active">📊 Dashboard</a>
+    <a href="/admin/providers?status=pending">🗂 Applications</a>
+    <a href="/admin/users">👥 Users</a>
+    <a href="/admin/bookings?status=all">📅 Bookings</a>
+    <a href="/admin/disputes">⚖️ Disputes{{if gt .Data.Stats.OpenDisputes 0}} <span class="pill pill-danger">{{.Data.Stats.OpenDisputes}}</span>{{end}}</a>
+    <a href="/admin/reports">🚩 Reports{{if gt .Data.Stats.OpenReports 0}} <span class="pill pill-danger">{{.Data.Stats.OpenReports}}</span>{{end}}</a>
+    <a href="/admin/reviews?status=all">⭐ Reviews</a>
+    <a href="/admin/payouts">💸 Payouts</a>
+    <a href="/admin/settings">⚙️ Settings</a>
+    <a href="/admin/audit">📜 Audit log</a>
+    <hr class="divider" style="border-color:rgba(251,246,238,.15)">
+    <form method="post" action="/logout" style="margin-top:auto"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-ghost btn-sm btn-block" style="color:var(--ivory);border-color:rgba(251,246,238,.3)" type="submit">Log out</button></form>
+  </aside>
+  <main class="admin-main">
+    <div class="row-between mb-3">
+      <h1 data-testid="adm-title">Marketplace dashboard</h1>
+      <span class="tiny muted">Simulated gateway · all money in test mode</span>
+    </div>
+
+    <div class="kpi-grid mb-3">
+      <div class="kpi coral"><div class="k">GMV · 30 days</div><div class="v" data-testid="kpi-gmv">{{.Data.GMV}}</div><div class="d">today: {{money .Data.Stats.GMVToday}}</div></div>
+      <div class="kpi amber"><div class="k">Bookings · 30 days</div><div class="v" data-testid="kpi-bookings">{{.Data.Stats.Bookings30d}}</div><div class="d">week: {{money .Data.Stats.GMVWeek}}</div></div>
+      <div class="kpi sage"><div class="k">Active providers</div><div class="v" data-testid="kpi-providers">{{.Data.Stats.ActiveProviders}}</div><div class="d">{{.Data.Stats.PendingProviders}} pending review</div></div>
+      <div class="kpi plum"><div class="k">Clients</div><div class="v">{{.Data.Stats.ClientCount}}</div><div class="d">commission: {{.Data.Comm}}</div></div>
+    </div>
+
+    <div class="grid" style="grid-template-columns:2fr 1fr;gap:16px;align-items:start">
+      <div>
+        <div class="chart-card mb-2">
+          <div class="row-between mb-2"><h3 class="section-title" style="margin:0">Bookings · last 14 days</h3><span class="tiny muted">hand-rolled SVG</span></div>
+          <div id="chart-bookings" data-chart="{{json .Data.ByDay}}" data-testid="chart-bookings"></div>
+        </div>
+        <div class="card">
+          <h3 class="section-title">Recent bookings</h3>
+          <table class="table">
+            <thead><tr><th>Ref</th><th>Client</th><th>Provider</th><th>Service</th><th>When</th><th>Total</th><th>Status</th></tr></thead>
+            <tbody>
+              {{range .Data.Recent}}
+              <tr data-testid="recent-row">
+                <td class="tiny">{{.Ref}}</td><td>{{.ClientName}}</td><td>{{.BusinessName}}</td><td class="small">{{.ServiceName}}</td>
+                <td class="small">{{ftimeShort .ScheduledStart $.TZ}}</td><td>{{money .TotalCents}}</td>
+                <td><span class="pill {{statusClass .Status}}">{{statusLabel .Status}}</span></td>
+              </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card" style="background:var(--warn-soft);border-color:transparent">
+          <h3 class="section-title">Needs attention</h3>
+          <a class="row-between small" href="/admin/providers?status=pending" style="padding:6px 0;color:inherit"><span>🗂 Provider applications</span><b>{{.Data.Stats.PendingProviders}}</b></a>
+          <a class="row-between small" href="/admin/disputes" style="padding:6px 0;color:inherit"><span>⚖️ Open disputes</span><b>{{.Data.Stats.OpenDisputes}}</b></a>
+          <a class="row-between small" href="/admin/reports" style="padding:6px 0;color:inherit"><span>🚩 Open reports</span><b>{{.Data.Stats.OpenReports}}</b></a>
+        </div>
+        <div class="card">
+          <h3 class="section-title">Supply funnel</h3>
+          <div class="col small">
+            <div class="row-between"><span>Applications</span><b>{{.Data.Stats.ConversionApps}}</b></div>
+            <div class="row-between"><span>Approved</span><b>{{.Data.Stats.ConversionApproved}}</b></div>
+            <div class="row-between"><span>With a booking</span><b>{{.Data.Stats.ConversionBooked}}</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+{{end}}{{block "scripts" .}}
+<script src="/static/js/charts.js"></script>
+<script>ggRenderBarChart(document.getElementById('chart-bookings'));</script>
+{{end}}{{end}}

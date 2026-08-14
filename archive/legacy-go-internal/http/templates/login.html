@@ -1,0 +1,21 @@
+{{define "login.html"}}{{template "base" .}}{{block "shell" .}}
+<div class="wrap" style="max-width:440px;padding-top:60px">
+  <div class="center mb-3"><a class="logo" href="/" style="font-size:1.8rem">glow<span class="sun">go</span></a></div>
+  <div class="form-card">
+    <h2 class="mb-1">Welcome back</h2>
+    <p class="small muted mb-2">Log in to book your next glow.</p>
+    <form method="post" action="/login" data-testid="login-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="hidden" name="next" value="{{.Data}}">
+      <div class="field"><label>Email</label><input class="input" type="email" name="email" required autocomplete="email" data-testid="login-email"></div>
+      <div class="field"><label>Password</label><input class="input" type="password" name="password" required autocomplete="current-password" data-testid="login-password"></div>
+      <button class="btn btn-primary btn-block btn-lg" type="submit" data-testid="login-submit">Log in</button>
+    </form>
+    <p class="small muted center mt-2">New here? <a href="/signup">Create an account</a></p>
+  </div>
+  <div class="card mt-2 small" style="background:var(--warn-soft);border-color:transparent">
+    <b>Demo accounts</b> (password: <code>Password123</code>)<br>
+    client1@glowgo.test · provider1@glowgo.test · admin@glowgo.app / Admin!23456
+  </div>
+</div>
+{{end}}{{end}}

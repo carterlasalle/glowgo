@@ -1,0 +1,45 @@
+{{define "provider_dashboard.html"}}{{template "base" .}}{{block "shell" .}}
+{{template "topbar" .}}
+<div class="wrap app-shell">
+  <div class="row-between mt-2 mb-2">
+    <div><h2 data-testid="pd-title">Good glow, {{.User.Name}}</h2><p class="small muted">{{fdate now .TZ}}</p></div>
+    <span class="chip {{if eq .Data.Profile.Status "approved"}}chip-sage{{else}}chip-amber{{end}}">{{.Data.Profile.Status}}</span>
+  </div>
+
+  {{if eq .Data.Profile.Status "rejected"}}
+  <div class="card mb-2" style="background:var(--danger-soft);border-color:transparent">
+    <b>Application not approved</b><p class="small mt-1">{{.Data.Profile.RejectionReason}}</p>
+    <a class="btn btn-danger btn-sm mt-2" href="/provider/application">Re-apply</a>
+  </div>
+  {{end}}
+
+  <div class="card mb-2" data-testid="today-card">
+    <h3 class="section-title">Today's appointments</h3>
+    {{if .Data.Today}}
+    <div class="col">
+      {{range .Data.Today}}
+      <a class="row-between" href="/provider/bookings/{{.ID}}" style="padding:10px 0;border-bottom:1px dashed var(--line);text-decoration:none;color:inherit">
+        <div class="col" style="gap:2px"><b>{{ftimeShort .ScheduledStart $.TZ}} · {{.ServiceName}}</b><span class="small muted">{{.ClientName}} · {{.Address}}</span></div>
+        <span class="pill {{statusClass .Status}}">{{statusLabel .Status}}</span>
+      </a>
+      {{end}}
+    </div>
+    {{else}}<div class="empty"><span class="big">🌤️</span><b>Nothing scheduled today</b><p class="small">Open your schedule to add availability.</p></div>{{end}}
+  </div>
+
+  <div class="card mb-2">
+    <h3 class="section-title">Upcoming</h3>
+    {{if .Data.Upcoming}}
+    <div class="col">
+      {{range .Data.Upcoming}}
+      <a class="row-between" href="/provider/bookings/{{.ID}}" style="padding:8px 0;border-bottom:1px dashed var(--line);text-decoration:none;color:inherit">
+        <span><b>{{ftime .ScheduledStart $.TZ}}</b> · {{.ServiceName}} · {{.ClientName}}</span>
+        <span class="pill {{statusClass .Status}}">{{statusLabel .Status}}</span>
+      </a>
+      {{end}}
+    </div>
+    {{else}}<div class="empty"><span class="big">📭</span><b>No upcoming bookings</b></div>{{end}}
+  </div>
+</div>
+{{template "tabbar" .}}
+{{end}}{{end}}

@@ -1,0 +1,35 @@
+{{define "admin_audit.html"}}{{template "base" .}}{{block "shell" .}}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <a class="logo mb-2" href="/admin">glow<span class="sun">go</span> <span class="tiny" style="opacity:.6">ops</span></a>
+    <a href="/admin">📊 Dashboard</a>
+    <a href="/admin/providers?status=pending">🗂 Applications</a>
+    <a href="/admin/users">👥 Users</a>
+    <a href="/admin/bookings?status=all">📅 Bookings</a>
+    <a href="/admin/disputes">⚖️ Disputes</a>
+    <a href="/admin/reports">🚩 Reports</a>
+    <a href="/admin/reviews?status=all">⭐ Reviews</a>
+    <a href="/admin/payouts">💸 Payouts</a>
+    <a href="/admin/settings">⚙️ Settings</a>
+    <a href="/admin/audit" class="active">📜 Audit log</a>
+  </aside>
+  <main class="admin-main">
+    <h1 class="mb-2">Audit log</h1>
+    <table class="table" data-testid="audit-table">
+      <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Target</th><th>Detail</th><th>IP</th></tr></thead>
+      <tbody>
+        {{range .Data.Logs}}
+        <tr>
+          <td class="tiny">{{ftime .CreatedAt $.TZ}}</td>
+          <td>{{.ActorEmail}} <span class="tiny muted">({{.ActorRole}})</span></td>
+          <td><span class="chip">{{.Action}}</span></td>
+          <td class="small">{{.TargetType}} {{if .TargetID}}#{{.TargetID}}{{end}}</td>
+          <td class="small">{{.Detail}}</td>
+          <td class="tiny muted">{{.IP}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </main>
+</div>
+{{end}}{{end}}

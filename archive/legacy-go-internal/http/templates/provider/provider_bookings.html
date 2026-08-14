@@ -1,0 +1,33 @@
+{{define "provider_bookings.html"}}{{template "base" .}}{{block "shell" .}}
+{{template "topbar" .}}
+<div class="wrap app-shell">
+  <div class="row-between mt-2 mb-2">
+    <h2 data-testid="pb-title">Bookings</h2>
+    <div class="seg-tabs" data-testid="pb-tabs">
+      <a href="/provider/bookings?status=all" class="{{if or (eq .Data.Status "") (eq .Data.Status "all")}}active{{end}}">All</a>
+      <a href="/provider/bookings?status=requested" class="{{if eq .Data.Status "requested"}}active{{end}}">Requests</a>
+      <a href="/provider/bookings?status=confirmed" class="{{if eq .Data.Status "confirmed"}}active{{end}}">Confirmed</a>
+      <a href="/provider/bookings?status=completed" class="{{if eq .Data.Status "completed"}}active{{end}}">Done</a>
+    </div>
+  </div>
+  <div class="col">
+    {{if .Data.Bookings}}
+    {{range .Data.Bookings}}
+    <a class="card hoverable row-between" href="/provider/bookings/{{.ID}}" style="text-decoration:none;color:inherit" data-testid="pb-card">
+      <div class="col" style="gap:3px">
+        <b>{{ftime .ScheduledStart $.TZ}}</b>
+        <span class="small">{{.ServiceName}} · {{.ClientName}} · {{.Address}}</span>
+        <span class="tiny muted">{{.Ref}} · {{money .TotalCents}}</span>
+      </div>
+      <div class="row">
+        {{if eq .Status "requested"}}<span class="pill pill-warn">Needs response</span>{{else}}<span class="pill {{statusClass .Status}}">{{statusLabel .Status}}</span>{{end}}
+      </div>
+    </a>
+    {{end}}
+    {{else}}
+    <div class="empty" data-testid="pb-empty"><span class="big">📅</span><b>No bookings here</b><p class="small">New requests appear instantly.</p></div>
+    {{end}}
+  </div>
+</div>
+{{template "tabbar" .}}
+{{end}}{{end}}

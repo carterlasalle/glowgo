@@ -1,0 +1,68 @@
+{{define "admin_providers.html"}}{{template "base" .}}{{block "shell" .}}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <a class="logo mb-2" href="/admin">glow<span class="sun">go</span> <span class="tiny" style="opacity:.6">ops</span></a>
+    <a href="/admin">📊 Dashboard</a>
+    <a href="/admin/providers?status=pending" class="active">🗂 Applications</a>
+    <a href="/admin/users">👥 Users</a>
+    <a href="/admin/bookings?status=all">📅 Bookings</a>
+    <a href="/admin/disputes">⚖️ Disputes</a>
+    <a href="/admin/reports">🚩 Reports</a>
+    <a href="/admin/reviews?status=all">⭐ Reviews</a>
+    <a href="/admin/payouts">💸 Payouts</a>
+    <a href="/admin/settings">⚙️ Settings</a>
+    <a href="/admin/audit">📜 Audit log</a>
+  </aside>
+  <main class="admin-main">
+    <h1 class="mb-2" data-testid="adm-providers">Provider applications</h1>
+    <div class="seg-tabs mb-3">
+      <a href="/admin/providers?status=pending" class="{{if eq .Data.Status "pending"}}active{{end}}">Pending</a>
+      <a href="/admin/providers?status=approved" class="{{if eq .Data.Status "approved"}}active{{end}}">Approved</a>
+      <a href="/admin/providers?status=rejected" class="{{if eq .Data.Status "rejected"}}active{{end}}">Rejected</a>
+      <a href="/admin/providers?status=all" class="{{if eq .Data.Status "all"}}active{{end}}">All</a>
+    </div>
+    <div class="col">
+      {{range .Data.Providers}}
+      <div class="card" data-testid="app-card">
+        <div class="row-between">
+          <div class="row"><div class="avatar">{{slice .BusinessName 0 1}}</div>
+            <div><b>{{.BusinessName}}</b> <span class="pill {{statusClass .Status}}">{{.Status}}</span>
+              <div class="small muted">{{.Tagline}} · {{printf "%.0f" .RadiusKm}} km radius</div></div>
+          </div>
+          <span class="tiny muted">applied {{fdate .CreatedAt $.TZ}}</span>
+        </div>
+        <div class="grid grid-2 small mt-2" style="font-size:13px">
+          <div class="col" style="gap:2px">
+            <span>📜 License: <b>{{.LicenseType}} {{if .LicenseNumber}}({{.LicenseNumber}} · {{.LicenseState}}){{end}}</b></span>
+            <span>🛡 Insurance: <b>{{.InsuranceCarrier}}</b> {{if .InsuranceExpiry}}exp {{.InsuranceExpiry}}{{end}}</span>
+            <span>🧴 Sanitation: <b>{{.SanitationCert}}</b></span>
+          </div>
+          <div class="col" style="gap:2px">
+            <span>📍 Base: <b>{{.BaseAddress}}</b></span>
+            <span>💲 Travel: <b>{{money .PerKmRateCents}}/km</b> beyond 5 km free</span>
+            <span>🧑 {{if .UserID}}user #{{.UserID}}{{end}} · {{.Bio}}</span>
+          </div>
+        </div>
+        {{if eq .Status "pending"}}
+        <form method="post" action="/admin/providers/{{.UserID}}/review" class="row mt-2" data-testid="review-form">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <input type="hidden" name="back" value="pending">
+          <input class="input grow" name="note" placeholder="Verification note (optional)" data-testid="note">
+          <button class="btn btn-ok btn-sm" name="action" value="approve" type="submit" data-testid="approve-btn">✓ Approve & verify</button>
+          <button class="btn btn-danger btn-sm" name="action" value="reject" type="submit" data-testid="reject-btn">✕ Reject</button>
+        </form>
+        {{else}}
+        <form method="post" action="/admin/providers/{{.UserID}}/review" class="row mt-2 small">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <input type="hidden" name="back" value="{{$.Data.Status}}">
+          {{if eq .Status "approved"}}<button class="btn btn-danger btn-sm" name="action" value="suspend" type="submit">Suspend</button>{{end}}
+          {{if eq .Status "suspended"}}<button class="btn btn-ok btn-sm" name="action" value="restore" type="submit">Restore</button>{{end}}
+          {{if eq .Status "rejected"}}<button class="btn btn-ok btn-sm" name="action" value="approve" type="submit">Approve after all</button>{{end}}
+        </form>
+        {{end}}
+      </div>
+      {{end}}
+    </div>
+  </main>
+</div>
+{{end}}{{end}}

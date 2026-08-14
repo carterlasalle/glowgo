@@ -1,0 +1,44 @@
+{{define "provider_public.html"}}{{template "base" .}}{{block "shell" .}}
+{{template "topbar" .}}
+<div class="wrap" style="max-width:760px">
+  <div class="row mt-2 mb-2">
+    <a class="btn btn-ghost btn-sm" href="/">← Home</a>
+    {{if and .Data.Viewer (eq .Data.Viewer.Role "client")}}<a class="btn btn-primary btn-sm" href="/app/providers/{{.Data.Profile.UserID}}">Book on the app</a>{{end}}
+  </div>
+  <div class="card mb-2">
+    <div class="row" style="align-items:flex-start;gap:18px">
+      {{if .Data.Profile.PhotoURL}}<img class="provider-photo lg" src="{{.Data.Profile.PhotoURL}}" alt="">{{end}}
+      <div class="col grow">
+        <h2>{{.Data.Profile.BusinessName}}</h2>
+        <div class="rating-line"><span class="stars">{{stars .Data.Profile.AvgRating}}</span><span>{{printf "%.1f" .Data.Profile.AvgRating}} · {{.Data.Profile.RatingCount}} reviews</span></div>
+        <p class="muted small">{{.Data.Profile.Tagline}}</p>
+        <div class="row" style="flex-wrap:wrap">
+          {{if .Data.Profile.VerifiedAt}}<span class="badge">✓ Licensed & Insured</span><span class="badge">🧴 Sanitation certified</span>{{end}}
+        </div>
+        <p class="small mt-1">{{.Data.Profile.Bio}}</p>
+      </div>
+    </div>
+  </div>
+  <div class="card mb-2">
+    <h3 class="section-title">Services</h3>
+    {{range .Data.Services}}{{if .Active}}<div class="row-between" style="padding:8px 0;border-bottom:1px dashed var(--line)"><span><b>{{.Name}}</b> <span class="small muted">· {{.DurationMinutes}} min</span></span><b>{{money .PriceCents}}</b></div>{{end}}{{end}}
+  </div>
+  <h3 class="section-title">Reviews</h3>
+  <div class="col">
+    {{if .Data.Reviews}}
+    {{range .Data.Reviews}}
+    <div class="review-card">
+      <div class="review-head">
+        <div><b class="small">{{.ClientName}}</b> <span class="tiny muted">· {{fdate .CreatedAt $.TZ}}</span></div>
+        <span class="stars">{{stars .Rating}}</span>
+      </div>
+      <p class="small mt-1" style="font-weight:600">{{.Title}}</p>
+      <p class="review-body small">{{.Body}}</p>
+      {{if .Tags}}<div class="tag-cloud">{{range .TagList}}<span class="chip chip-sage">{{.}}</span>{{end}}</div>{{end}}
+      {{if .Reply}}<div class="reply-box"><b>Artist response:</b> {{.Reply}}</div>{{end}}
+    </div>
+    {{end}}
+    {{else}}<div class="empty"><span class="big">🌟</span><b>No reviews yet</b></div>{{end}}
+  </div>
+</div>
+{{end}}{{end}}

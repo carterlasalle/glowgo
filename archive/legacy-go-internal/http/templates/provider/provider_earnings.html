@@ -1,0 +1,53 @@
+{{define "provider_earnings.html"}}{{template "base" .}}{{block "shell" .}}
+{{template "topbar" .}}
+<div class="wrap app-shell" style="max-width:760px">
+  <div class="row-between mt-2 mb-2">
+    <h2 data-testid="earn-title">Earnings</h2>
+    <div class="card-flat" style="text-align:right">
+      <div class="tiny muted">AVAILABLE BALANCE</div>
+      <b style="font-family:var(--font-display);font-size:1.9rem" data-testid="earn-balance">{{.Data.Balance}}</b>
+      <div class="tiny muted">paid out weekly · commission {{.Data.CommissionLabel}}</div>
+    </div>
+  </div>
+
+  <div class="card mb-2">
+    <h3 class="section-title">How you get paid</h3>
+    <div class="small" style="color:var(--ink)">
+      <p>💳 <b>Deposit</b> ({{if .Data.Profile}}30%{{end}} of service) — collected at booking, refunded only per the cancellation policy.</p>
+      <p class="mt-1">✅ <b>Balance + tip</b> — charged at completion, minus our {{.Data.CommissionLabel}} commission & payment processing (2.9% + 30¢).</p>
+      <p class="mt-1">📅 <b>Payouts</b> — every week, straight to your bank (•••• {{if .Data.Profile.PayoutBank}}{{.Data.Profile.PayoutBank}}{{else}}set in profile{{end}}).</p>
+    </div>
+  </div>
+
+  <div class="card mb-2">
+    <h3 class="section-title">Recent transactions</h3>
+    {{if .Data.Ledger}}
+    <table class="table">
+      <thead><tr><th>When</th><th>What</th><th>Amount</th></tr></thead>
+      <tbody data-testid="ledger">
+        {{range .Data.Ledger}}
+        <tr>
+          <td class="small muted">{{fdate .CreatedAt $.TZ}}</td>
+          <td>{{.Memo}}</td>
+          <td style="color:{{if lt .AmountCents 0}}var(--danger){{else}}var(--sage){{end}};font-weight:600">{{money .AmountCents}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{else}}<div class="empty"><span class="big">💰</span><b>No earnings yet</b><p class="small">Complete your first booking to see your money here.</p></div>{{end}}
+  </div>
+
+  <div class="card">
+    <h3 class="section-title">Payout history</h3>
+    {{if .Data.Payouts}}
+    {{range .Data.Payouts}}
+    <div class="row-between" style="padding:8px 0;border-bottom:1px dashed var(--line)">
+      <span class="small">{{fdate .CreatedAt $.TZ}}</span>
+      <span><b>{{money .AmountCents}}</b> <span class="pill {{statusClass .Status}}">{{.Status}}</span></span>
+    </div>
+    {{end}}
+    {{else}}<p class="small muted">No payouts yet — they run every week.</p>{{end}}
+  </div>
+</div>
+{{template "tabbar" .}}
+{{end}}{{end}}

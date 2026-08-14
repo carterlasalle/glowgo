@@ -1,0 +1,65 @@
+{{define "landing.html"}}{{template "base" .}}{{block "shell" .}}
+{{template "topbar" .}}
+<div class="hero">
+  <div class="glow-orb big"></div>
+  <div class="glow-orb small"></div>
+  <div class="wrap">
+    <span class="chip chip-amber" data-testid="hero-badge">☀️ Mobile spray tan marketplace</span>
+    <h1 class="mt-2">A golden hour,<br><span class="sun-script">delivered to your door.</span></h1>
+    <p class="subtitle mt-2" style="max-width:560px">Certified spray tan artists come to your home, hotel, or office. Book in minutes, glow for weeks — every artist verified, every booking deposit-protected.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary btn-lg" href="/signup?role=client" data-testid="cta-client">Find my glow</a>
+      <a class="btn btn-dark btn-lg" href="/signup?role=provider" data-testid="cta-provider">Become an artist</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><b>{{.Data.Providers}}+</b><span>verified artists</span></div>
+      <div class="stat"><b>{{.Data.Bookings}}</b><span>bookings completed</span></div>
+      <div class="stat"><b>★ {{if gt .Data.Reviews 0}}{{.Data.Reviews}}{{else}}4.9{{end}}</b><span>average rating</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="grid grid-2 mt-4">
+    <div class="card">
+      <h3>For clients</h3>
+      <ul style="margin:12px 0 8px 18px;color:var(--ink-soft)">
+        <li>Find artists near you on the map, see real availability</li>
+        <li>Book with a small deposit — protected by our policy</li>
+        <li>Pay the balance after your tan, tip right in the app</li>
+        <li>Verified reviews with before/after proof</li>
+      </ul>
+      <a class="btn btn-primary btn-sm" href="/signup?role=client">Get started →</a>
+    </div>
+    <div class="card">
+      <h3>For artists</h3>
+      <ul style="margin:12px 0 8px 18px;color:var(--ink-soft)">
+        <li>Set your own prices, radius, and hours</li>
+        <li>No-shows don't hurt — deposits protect your time</li>
+        <li>Weekly payouts straight to your bank</li>
+        <li>Badges for license, insurance & sanitation certs</li>
+      </ul>
+      <a class="btn btn-dark btn-sm" href="/signup?role=provider">Apply to join →</a>
+    </div>
+  </div>
+
+  <div class="center mt-4" style="padding:30px 0">
+    <h2>How it works</h2>
+    <div class="row" style="justify-content:center;gap:40px;flex-wrap:wrap;margin-top:22px">
+      <div class="col" style="align-items:center;max-width:220px;text-align:center"><div class="badge" style="font-size:16px;border-radius:50%;width:44px;height:44px;justify-content:center">1</div><b class="mt-1">Book</b><span class="small muted">Pick your artist, service & time. Deposit only.</span></div>
+      <div class="col" style="align-items:center;max-width:220px;text-align:center"><div class="badge" style="font-size:16px;border-radius:50%;width:44px;height:44px;justify-content:center">2</div><b class="mt-1">Glow</b><span class="small muted">Your artist arrives with tent, gun & playlist.</span></div>
+      <div class="col" style="align-items:center;max-width:220px;text-align:center"><div class="badge" style="font-size:16px;border-radius:50%;width:44px;height:44px;justify-content:center">3</div><b class="mt-1">Shine</b><span class="small muted">Pay balance, tip, review — earn GlowPoints.</span></div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer"><div class="wrap">
+  <div class="row-between" style="align-items:flex-start;flex-wrap:wrap;gap:20px">
+    <div><a class="logo" href="/">glow<span class="sun">go</span></a><p class="tiny muted mt-1">Mobile spray tan marketplace. 18+ only.</p></div>
+    <div class="small" style="display:flex;gap:24px;flex-wrap:wrap">
+      <a href="/login">Client log in</a><a href="/signup?role=provider">Artist signup</a><a href="/healthz">Status</a>
+    </div>
+  </div>
+  <p class="tiny muted mt-2">© 2026 GlowGo. Demo build — payments use a simulated gateway unless configured.</p>
+</div></footer>
+{{end}}{{end}}

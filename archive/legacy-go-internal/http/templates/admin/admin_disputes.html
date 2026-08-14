@@ -1,0 +1,36 @@
+{{define "admin_disputes.html"}}{{template "base" .}}{{block "shell" .}}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <a class="logo mb-2" href="/admin">glow<span class="sun">go</span> <span class="tiny" style="opacity:.6">ops</span></a>
+    <a href="/admin">📊 Dashboard</a>
+    <a href="/admin/providers?status=pending">🗂 Applications</a>
+    <a href="/admin/users">👥 Users</a>
+    <a href="/admin/bookings?status=all">📅 Bookings</a>
+    <a href="/admin/disputes" class="active">⚖️ Disputes</a>
+    <a href="/admin/reports">🚩 Reports</a>
+    <a href="/admin/reviews?status=all">⭐ Reviews</a>
+    <a href="/admin/payouts">💸 Payouts</a>
+    <a href="/admin/settings">⚙️ Settings</a>
+    <a href="/admin/audit">📜 Audit log</a>
+  </aside>
+  <main class="admin-main">
+    <h1 class="mb-2" data-testid="adm-disputes">Disputes</h1>
+    <div class="col">
+      {{if .Data.Disputes}}
+      {{range .Data.Disputes}}
+      <a class="card hoverable row-between" href="/admin/disputes/{{.ID}}" style="text-decoration:none;color:inherit" data-testid="dispute-card">
+        <div class="col" style="gap:3px">
+          <b>{{.BookingRef}} · {{.ClientName}} vs {{.ProviderName}}</b>
+          <span class="small">{{.Reason}}</span>
+          <span class="tiny muted">opened {{fdate .CreatedAt $.TZ}}</span>
+        </div>
+        <span class="pill pill-warn">open</span>
+      </a>
+      {{end}}
+      {{else}}
+      <div class="empty"><span class="big">⚖️</span><b>No open disputes</b><p class="small">You're all caught up.</p></div>
+      {{end}}
+    </div>
+  </main>
+</div>
+{{end}}{{end}}

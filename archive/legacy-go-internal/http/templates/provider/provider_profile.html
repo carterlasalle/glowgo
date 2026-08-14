@@ -1,0 +1,34 @@
+{{define "provider_profile.html"}}{{template "base" .}}{{block "shell" .}}
+{{template "topbar" .}}
+<div class="wrap app-shell" style="max-width:620px">
+  <h2 class="mt-2 mb-2" data-testid="pp-title">Artist profile</h2>
+  <div class="card mb-2">
+    <div class="row-between mb-2">
+      <h3 class="section-title" style="margin:0">Public profile</h3>
+      <a class="btn btn-ghost btn-sm" href="/providers/{{.Data.Profile.UserID}}" target="_blank" data-testid="pp-view">View as client ↗</a>
+    </div>
+    <form method="post" action="/provider/profile" data-testid="pp-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="field"><label>Business name</label><input class="input" name="business_name" value="{{.Data.Profile.BusinessName}}" data-testid="pp-business"></div>
+      <div class="field"><label>Tagline</label><input class="input" name="tagline" value="{{.Data.Profile.Tagline}}" data-testid="pp-tagline"></div>
+      <div class="field"><label>Bio</label><textarea class="input" name="bio" rows="4" data-testid="pp-bio">{{.Data.Profile.Bio}}</textarea></div>
+      <div class="field"><label>Profile photo URL</label><input class="input" name="photo_url" value="{{.Data.Profile.PhotoURL}}" data-testid="pp-photo"></div>
+      <button class="btn btn-primary" type="submit" data-testid="pp-save">Save profile</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 class="section-title">Business settings</h3>
+    <form method="post" action="/provider/profile" data-testid="pp-biz-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="grid grid-2">
+        <div class="field"><label>Buffer between bookings (min)</label><input class="input" type="number" name="buffer_minutes" value="{{.Data.Profile.BufferMinutes}}" min="0" step="5" data-testid="pp-buffer"></div>
+        <div class="field"><label>Payout bank (last 4)</label><input class="input" name="payout_bank" value="{{.Data.Profile.PayoutBank}}" placeholder="•••• 4242" data-testid="pp-bank"></div>
+      </div>
+      <button class="btn btn-dark" type="submit" data-testid="pp-biz-save">Save settings</button>
+    </form>
+    <p class="tiny muted mt-2">Your public listing shows: badges ({{if .Data.Profile.VerifiedAt}}Licensed & Insured ✓{{else}}pending verification{{end}}), {{printf "%.0f" .Data.Profile.RadiusKm}} km radius, {{money .Data.Profile.PerKmRateCents}}/km travel beyond 5 km.</p>
+  </div>
+</div>
+{{template "tabbar" .}}
+{{end}}{{end}}

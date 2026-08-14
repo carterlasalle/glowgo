@@ -1,0 +1,101 @@
+{{define "client_provider_detail.html"}}{{template "base" .}}{{block "shell" .}}
+{{template "topbar" .}}
+<div class="wrap app-shell" data-testid="provider-detail">
+  <div class="row mt-2 mb-2">
+    <a class="btn btn-ghost btn-sm" href="/app">← Back</a>
+    {{if .Data.Fav}}<button class="btn btn-heart active" data-testid="fav-toggle">♥ Saved</button>{{else}}<button class="btn btn-heart" data-testid="fav-toggle">♡ Save</button>{{end}}
+  </div>
+
+  <div class="card mb-2">
+    <div class="row" style="align-items:flex-start;gap:18px">
+      {{if .Data.Profile.PhotoURL}}<img class="provider-photo lg" src="{{.Data.Profile.PhotoURL}}" alt="">{{else}}<div class="provider-photo lg" style="display:flex;align-items:center;justify-content:center;font-size:40px">☀️</div>{{end}}
+      <div class="col grow">
+        <h2 data-testid="provider-name">{{.Data.Profile.BusinessName}}</h2>
+        <div class="rating-line"><span class="stars">{{stars .Data.Profile.AvgRating}}</span><span>{{printf "%.1f" .Data.Profile.AvgRating}} · {{.Data.Profile.RatingCount}} reviews</span></div>
+        <p class="muted small">{{.Data.Profile.Tagline}}</p>
+        <div class="row" style="flex-wrap:wrap">
+          {{if .Data.Profile.VerifiedAt}}<span class="badge">✓ Licensed</span><span class="badge">🛡 Insured</span><span class="badge">🧴 Sanitation certified</span>{{end}}
+          <span class="chip">📍 Serves within {{printf "%.0f" .Data.Profile.RadiusKm}} km</span>
+          <span class="chip chip-amber">🎯 {{printf "%.0f" .Data.Profile.BookingCount}} bookings</span>
+        </div>
+        <p class="small mt-1" style="color:var(--ink)">{{.Data.Profile.Bio}}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-2">
+    <h3 class="section-title">Services</h3>
+    <div class="col" id="service-list" data-testid="service-list">
+      {{range .Data.Services}}
+      {{if .Active}}<label class="card-flat row-between" style="cursor:pointer;border:2px solid transparent" data-testid="service-item">
+        <div class="col" style="gap:2px">
+          <b>{{.Name}}</b>
+          <span class="small muted">{{.DurationMinutes}} min · {{.Description}}</span>
+        </div>
+        <div class="row">
+          <b style="font-size:17px">{{money .PriceCents}}</b>
+          <input type="radio" name="service" value="{{.ID}}" data-testid="service-radio" {{if eq .ID $.Data.FirstSvcID}}checked{{end}}>
+        </div>
+      </label>{{end}}
+      {{end}}
+    </div>
+    <h3 class="section-title mt-3">Add-ons</h3>
+    <div class="col" id="addon-list" data-testid="addon-list">
+      {{range .Data.Addons}}
+      {{if .Active}}<label class="card-flat row-between" style="cursor:pointer;border:2px solid transparent">
+        <div class="col" style="gap:2px"><b>{{.Name}}</b><span class="small muted">{{if .DurationMinutes}}{{.DurationMinutes}} min · {{end}}adds to your tan</span></div>
+        <div class="row"><b>{{money .PriceCents}}</b><input type="checkbox" name="addon" value="{{.ID}}" data-testid="addon-check"></div>
+      </label>{{end}}
+      {{end}}
+    </div>
+  </div>
+
+  <div class="card mb-2">
+    <h3 class="section-title">Pick a time</h3>
+    <div class="day-strip" id="day-strip" data-testid="day-strip"></div>
+    <div id="slot-area" class="mt-2" data-testid="slot-area">
+      <div class="skeleton" style="height:90px"></div>
+    </div>
+  </div>
+
+  <div class="card mb-2">
+    <h3 class="section-title">Where should they go?</h3>
+    <div class="col">
+      <div class="row">
+        <input class="input grow" id="booking-address" placeholder="Home, office, hotel address…" data-testid="booking-address">
+        <button class="btn btn-ghost" onclick="ggUseMyLocation()" data-testid="use-my-location">📍</button>
+      </div>
+      <input type="hidden" id="booking-lat"><input type="hidden" id="booking-lng">
+      <textarea class="input" id="booking-notes" rows="2" placeholder="Notes for your artist (optional): skin sensitivities, occasion, questions…" data-testid="booking-notes"></textarea>
+    </div>
+  </div>
+
+  <button class="btn btn-primary btn-lg btn-block" id="book-cta" disabled data-testid="book-cta">Book now</button>
+
+  <div class="sheet-scrim" id="sheet-scrim"></div>
+  <div class="sheet" id="book-sheet" data-testid="book-sheet">
+    <div class="sheet-handle"></div>
+    <h3 data-testid="sheet-title">Review your booking</h3>
+    <div id="sheet-summary" class="mt-2"></div>
+    <div class="price-row"><span>Deposit due now ({{.Data.DepositBP}}%)</span><b id="sheet-deposit" data-testid="sheet-deposit"></b></div>
+    <div class="price-row total"><span>Total</span><b id="sheet-total" data-testid="sheet-total"></b></div>
+    <p class="tiny muted mt-1">Balance is charged after your service. Deposit is protected by our cancellation policy. (Simulated card — no real charge.)</p>
+    <button class="btn btn-primary btn-lg btn-block mt-2" id="confirm-booking" data-testid="confirm-booking">Confirm & pay deposit</button>
+  </div>
+</div>
+{{template "tabbar" .}}
+{{end}}{{block "scripts" .}}
+<script src="/static/js/booking.js"></script>
+<script>
+window.GG_BOOKING = {
+  providerId: {{.Data.Profile.UserID}},
+  today: "{{.Data.Today}}",
+  tz: "{{.TZ}}",
+  services: {{json .Data.Services}},
+  addons: {{json .Data.Addons}},
+  depositBP: {{.Data.DepositBP}},
+  csrf: "{{.CSRF}}"
+};
+ggInitBooking();
+</script>
+{{end}}{{end}}

@@ -1,0 +1,30 @@
+{{define "signup.html"}}{{template "base" .}}{{block "shell" .}}
+<div class="wrap" style="max-width:460px;padding-top:50px">
+  <div class="center mb-3"><a class="logo" href="/" style="font-size:1.8rem">glow<span class="sun">go</span></a></div>
+  <div class="form-card">
+    <h2 class="mb-1">Join GlowGo</h2>
+    <p class="small muted mb-2">One account, 30 seconds, then the glow.</p>
+    <form method="post" action="/signup" data-testid="signup-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="field"><label>I want to…</label>
+        <select class="select" name="role" id="role-select" data-testid="role-select">
+          <option value="client" {{if eq .Data.Role "client"}}selected{{end}}>Book a spray tan</option>
+          <option value="provider" {{if eq .Data.Role "provider"}}selected{{end}}>Offer spray tan services</option>
+        </select>
+      </div>
+      <div class="field"><label>Full name</label><input class="input" name="name" required data-testid="signup-name"></div>
+      <div class="field"><label>Email</label><input class="input" type="email" name="email" required data-testid="signup-email"></div>
+      <div class="field"><label>Password</label><input class="input" type="password" name="password" required minlength="10" data-testid="signup-password"><div class="hint">10+ characters, at least one letter and one number.</div></div>
+      <div class="field" id="ref-field" style="display:none"><label>Referral code (optional)</label><input class="input" name="ref" data-testid="signup-ref"></div>
+      <label class="checkline"><input type="checkbox" name="age_confirm" value="1" required data-testid="signup-age"> I confirm I am 18 or older.</label>
+      <button class="btn btn-primary btn-block btn-lg mt-2" type="submit" data-testid="signup-submit">Create account</button>
+    </form>
+    <p class="small muted center mt-2">Already glowing? <a href="/login">Log in</a></p>
+  </div>
+</div>
+<script>
+  const roleSel = document.getElementById('role-select');
+  const refField = document.getElementById('ref-field');
+  roleSel.addEventListener('change', () => { refField.style.display = roleSel.value === 'client' ? '' : 'none'; });
+</script>
+{{end}}{{end}}

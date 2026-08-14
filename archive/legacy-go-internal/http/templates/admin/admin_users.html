@@ -1,0 +1,47 @@
+{{define "admin_users.html"}}{{template "base" .}}{{block "shell" .}}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <a class="logo mb-2" href="/admin">glow<span class="sun">go</span> <span class="tiny" style="opacity:.6">ops</span></a>
+    <a href="/admin">📊 Dashboard</a>
+    <a href="/admin/providers?status=pending">🗂 Applications</a>
+    <a href="/admin/users" class="active">👥 Users</a>
+    <a href="/admin/bookings?status=all">📅 Bookings</a>
+    <a href="/admin/disputes">⚖️ Disputes</a>
+    <a href="/admin/reports">🚩 Reports</a>
+    <a href="/admin/reviews?status=all">⭐ Reviews</a>
+    <a href="/admin/payouts">💸 Payouts</a>
+    <a href="/admin/settings">⚙️ Settings</a>
+    <a href="/admin/audit">📜 Audit log</a>
+  </aside>
+  <main class="admin-main">
+    <h1 class="mb-2">Users</h1>
+    <form method="get" action="/admin/users" class="row mb-3" style="max-width:420px">
+      <input class="input" name="q" value="{{.Data.Q}}" placeholder="Search name or email…" data-testid="user-q">
+      <button class="btn btn-dark btn-sm" type="submit">Search</button>
+    </form>
+    <table class="table" data-testid="users-table">
+      <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead>
+      <tbody>
+        {{range .Data.Users}}
+        <tr>
+          <td><b>{{.Name}}</b><div class="tiny muted">{{.Email}}</div></td>
+          <td><span class="chip {{if eq .Role "provider"}}chip-amber{{else if eq .Role "admin"}}chip-plum{{else}}chip-sage{{end}}">{{.Role}}</span></td>
+          <td><span class="pill {{if eq .Status "active"}}pill-ok{{else}}pill-danger{{end}}">{{.Status}}</span></td>
+          <td class="small muted">{{fdate .CreatedAt $.TZ}}</td>
+          <td>
+            {{if ne .Role "admin"}}
+            <form method="post" action="/admin/users/{{.ID}}/status" class="actions">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}">
+              <input type="hidden" name="q" value="{{$.Data.Q}}">
+              {{if eq .Status "active"}}<button class="btn btn-danger btn-sm" name="action" value="suspend" type="submit" data-testid="suspend-{{.ID}}">Suspend</button>
+              {{else}}<button class="btn btn-ok btn-sm" name="action" value="restore" type="submit" data-testid="restore-{{.ID}}">Restore</button>{{end}}
+            </form>
+            {{end}}
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </main>
+</div>
+{{end}}{{end}}

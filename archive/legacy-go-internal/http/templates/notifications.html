@@ -1,0 +1,26 @@
+{{define "notifications.html"}}{{template "base" .}}{{block "shell" .}}
+{{template "topbar" .}}
+<div class="wrap app-shell" style="max-width:640px">
+  <div class="row-between mt-2 mb-2">
+    <h2 data-testid="notif-title">Inbox</h2>
+    <form method="post" action="/app/notifications/read"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-ghost btn-sm" type="submit">Mark all read</button></form>
+  </div>
+  <div class="col">
+    {{if .Data.Notifications}}
+    {{range .Data.Notifications}}
+    <div class="card {{if not .ReadAt}}row-between{{end}}" style="{{if not .ReadAt}}border-color:var(--amber);{{end}}">
+      <div class="col" style="gap:2px">
+        <b class="small">{{.Title}}</b>
+        <span class="small muted">{{.Body}}</span>
+        <span class="tiny muted">{{ftime .CreatedAt $.TZ}}</span>
+      </div>
+      {{if .Link}}<a class="btn btn-sm btn-ghost" href="{{.Link}}">View</a>{{end}}
+    </div>
+    {{end}}
+    {{else}}
+    <div class="empty"><span class="big">🔕</span><b>All quiet</b><p class="small">Booking updates, messages, and payouts will show up here.</p></div>
+    {{end}}
+  </div>
+</div>
+{{template "tabbar" .}}
+{{end}}{{end}}

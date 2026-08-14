@@ -1,0 +1,68 @@
+{{define "admin_dispute_detail.html"}}{{template "base" .}}{{block "shell" .}}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <a class="logo mb-2" href="/admin">glow<span class="sun">go</span> <span class="tiny" style="opacity:.6">ops</span></a>
+    <a href="/admin">📊 Dashboard</a>
+    <a href="/admin/providers?status=pending">🗂 Applications</a>
+    <a href="/admin/users">👥 Users</a>
+    <a href="/admin/bookings?status=all">📅 Bookings</a>
+    <a href="/admin/disputes" class="active">⚖️ Disputes</a>
+    <a href="/admin/reports">🚩 Reports</a>
+    <a href="/admin/reviews?status=all">⭐ Reviews</a>
+    <a href="/admin/payouts">💸 Payouts</a>
+    <a href="/admin/settings">⚙️ Settings</a>
+    <a href="/admin/audit">📜 Audit log</a>
+  </aside>
+  <main class="admin-main" style="max-width:900px">
+    <a href="/admin/disputes" class="small">← All disputes</a>
+    <h1 class="mt-1 mb-2" data-testid="dispute-detail">{{.Data.Dispute.BookingRef}} dispute</h1>
+
+    <div class="card mb-2">
+      <div class="row-between"><b>{{.Data.Dispute.ClientName}} vs {{.Data.Dispute.ProviderName}}</b><span class="pill pill-warn">open</span></div>
+      <p class="mt-1"><b>Client's claim:</b> {{.Data.Dispute.Reason}}</p>
+      {{if .Data.Booking}}
+      <hr class="divider">
+      <div class="grid grid-2 small">
+        <div class="col"><span class="tiny muted">SERVICE</span><b>{{.Data.Booking.ServiceName}} · {{ftime .Data.Booking.ScheduledStart $.TZ}}</b>
+          <span class="tiny muted mt-1">ADDRESS</span><span>{{.Data.Booking.Address}}</span></div>
+        <div class="col"><span class="tiny muted">MONEY</span>
+          <span>Deposit paid: <b>{{money .Data.Booking.DepositCents}}</b></span>
+          <span>Balance charged: <b>{{money .Data.Booking.BalanceCents}}</b> {{if .Data.Booking.TipCents}}· tip {{money .Data.Booking.TipCents}}{{end}}</span>
+          <span>Provider earned: <b>{{money .Data.Booking.ProviderShareCents}}</b></span>
+        </div>
+      </div>
+      {{end}}
+    </div>
+
+    {{if .Data.Messages}}
+    <div class="card mb-2">
+      <h3 class="section-title">Thread</h3>
+      <div class="chat" style="max-height:240px">
+        {{range .Data.Messages}}
+        <div class="msg {{if eq .Kind "system"}}system{{else}}them{{end}}" data-testid="msg"><span class="small">{{if eq .Kind "system"}}{{.Body}}{{else}}{{.SenderName}}: {{.Body}} <small class="tiny muted">{{ftimeShort .CreatedAt $.TZ}}</small>{{end}}</span></div>
+        {{end}}
+      </div>
+    </div>
+    {{end}}
+
+    <div class="card">
+      <h3 class="section-title">Resolve</h3>
+      <form method="post" action="/admin/disputes/{{.Data.Dispute.ID}}/resolve" data-testid="resolve-form">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <div class="field"><label>Decision</label>
+          <select class="select" name="resolution" data-testid="resolution">
+            <option value="full_refund">Full refund — client wins</option>
+            <option value="partial_refund">Partial refund</option>
+            <option value="no_refund">No refund — provider wins</option>
+            <option value="rejected">Dismiss dispute</option>
+          </select>
+        </div>
+        <div class="field"><label>Refund amount ($) — for partial/full</label><input class="input" type="number" name="refund" min="0" step="1" value="0" data-testid="refund"></div>
+        <div class="field"><label>Notes (visible to both parties)</label><textarea class="input" name="notes" rows="2" placeholder="Decision rationale…" data-testid="resolve-notes"></textarea></div>
+        <div class="field"><label>Confirm admin password *</label><input class="input" type="password" name="admin_password" required data-testid="admin-password"></div>
+        <button class="btn btn-primary" type="submit" data-testid="resolve-submit">Resolve dispute</button>
+      </form>
+    </div>
+  </main>
+</div>
+{{end}}{{end}}

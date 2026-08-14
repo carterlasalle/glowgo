@@ -1,0 +1,54 @@
+{{define "client_home.html"}}{{template "base" .}}{{block "shell" .}}
+{{template "topbar" .}}
+<div class="wrap app-shell">
+  <div class="row-between mt-2 mb-2">
+    <div>
+      <h2 data-testid="home-title">Find your glow</h2>
+      <p class="small muted">Artists near you, ready when you are.</p>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="ggLocate()" data-testid="locate-btn">📍 Use my location</button>
+  </div>
+
+  <div class="filter-bar mb-2" id="filter-bar">
+    <input class="input" id="f-service" placeholder="Service (e.g. express tan)" data-testid="f-service">
+    <select class="select" id="f-radius" data-testid="f-radius">
+      <option value="10">Within 10 km</option>
+      <option value="25" selected>Within 25 km</option>
+      <option value="50">Within 50 km</option>
+      <option value="80">Within 80 km</option>
+    </select>
+    <select class="select" id="f-rating" data-testid="f-rating">
+      <option value="">Any rating</option>
+      <option value="4.5">4.5★+</option>
+      <option value="4.0">4.0★+</option>
+      <option value="3.5">3.5★+</option>
+    </select>
+    <select class="select" id="f-price" data-testid="f-price">
+      <option value="">Any price</option>
+      <option value="50">Under $50</option>
+      <option value="80">Under $80</option>
+      <option value="120">Under $120</option>
+    </select>
+    <button class="btn btn-dark btn-sm" onclick="ggSearch()" data-testid="search-btn">Search</button>
+  </div>
+
+  <div class="map-list-grid">
+    <div class="map-wrap"><div id="map" data-testid="map"></div></div>
+    <div id="results" data-testid="results">
+      <div class="col">
+        <div class="skeleton" style="height:120px"></div>
+        <div class="skeleton" style="height:120px"></div>
+        <div class="skeleton" style="height:120px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{{template "tabbar" .}}
+{{end}}{{block "scripts" .}}
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/js/map.js"></script>
+<script>
+window.GG_MAP_DATA = { lat: {{.Data.Lat}}, lng: {{.Data.Lng}} };
+ggInitHome();
+</script>
+{{end}}{{end}}

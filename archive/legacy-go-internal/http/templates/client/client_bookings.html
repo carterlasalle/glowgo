@@ -1,0 +1,28 @@
+{{define "client_bookings.html"}}{{template "base" .}}{{block "shell" .}}
+{{template "topbar" .}}
+<div class="wrap app-shell">
+  <h2 class="mt-2 mb-2" data-testid="bookings-title">My bookings</h2>
+  <div class="col">
+    {{if .Data.Bookings}}
+    {{range .Data.Bookings}}
+    <a class="card hoverable row-between" href="/app/bookings/{{.ID}}" style="text-decoration:none;color:inherit" data-testid="booking-card">
+      <div class="col" style="gap:4px">
+        <b>{{.BusinessName}} · {{.ServiceName}}</b>
+        <span class="small muted">{{ftime .ScheduledStart $.TZ}}</span>
+        <span class="tiny muted">{{.Ref}}</span>
+      </div>
+      <span class="pill {{statusClass .Status}}" data-testid="booking-status">{{statusLabel .Status}}</span>
+    </a>
+    {{end}}
+    {{else}}
+    <div class="empty" data-testid="no-bookings">
+      <span class="big">🌞</span>
+      <b>No bookings yet</b>
+      <p class="small">Find an artist and book your first glow.</p>
+      <a class="btn btn-primary btn-sm mt-2" href="/app">Find a tan</a>
+    </div>
+    {{end}}
+  </div>
+</div>
+{{template "tabbar" .}}
+{{end}}{{end}}

@@ -1,0 +1,41 @@
+{{define "admin_bookings.html"}}{{template "base" .}}{{block "shell" .}}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <a class="logo mb-2" href="/admin">glow<span class="sun">go</span> <span class="tiny" style="opacity:.6">ops</span></a>
+    <a href="/admin">📊 Dashboard</a>
+    <a href="/admin/providers?status=pending">🗂 Applications</a>
+    <a href="/admin/users">👥 Users</a>
+    <a href="/admin/bookings?status=all" class="active">📅 Bookings</a>
+    <a href="/admin/disputes">⚖️ Disputes</a>
+    <a href="/admin/reports">🚩 Reports</a>
+    <a href="/admin/reviews?status=all">⭐ Reviews</a>
+    <a href="/admin/payouts">💸 Payouts</a>
+    <a href="/admin/settings">⚙️ Settings</a>
+    <a href="/admin/audit">📜 Audit log</a>
+  </aside>
+  <main class="admin-main">
+    <h1 class="mb-2">Bookings</h1>
+    <div class="seg-tabs mb-3" style="overflow-x:auto;max-width:100%">
+      <a href="/admin/bookings?status=all" class="{{if eq .Data.Status "all"}}active{{end}}">All</a>
+      <a href="/admin/bookings?status=requested" class="{{if eq .Data.Status "requested"}}active{{end}}">Requested</a>
+      <a href="/admin/bookings?status=confirmed" class="{{if eq .Data.Status "confirmed"}}active{{end}}">Confirmed</a>
+      <a href="/admin/bookings?status=in_progress" class="{{if eq .Data.Status "in_progress"}}active{{end}}">In progress</a>
+      <a href="/admin/bookings?status=completed" class="{{if eq .Data.Status "completed"}}active{{end}}">Completed</a>
+      <a href="/admin/bookings?status=disputed" class="{{if eq .Data.Status "disputed"}}active{{end}}">Disputed</a>
+      <a href="/admin/bookings?status=cancelled" class="{{if eq .Data.Status "cancelled"}}active{{end}}">Cancelled</a>
+    </div>
+    <table class="table" data-testid="adm-bookings">
+      <thead><tr><th>Ref</th><th>Client</th><th>Provider</th><th>Service</th><th>Scheduled</th><th>Total</th><th>Status</th></tr></thead>
+      <tbody>
+        {{range .Data.Bookings}}
+        <tr>
+          <td class="tiny">{{.Ref}}</td><td>{{.ClientName}}</td><td>{{.BusinessName}}</td><td class="small">{{.ServiceName}}</td>
+          <td class="small">{{ftime .ScheduledStart $.TZ}}</td><td>{{money .TotalCents}}</td>
+          <td><span class="pill {{statusClass .Status}}">{{statusLabel .Status}}</span></td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </main>
+</div>
+{{end}}{{end}}

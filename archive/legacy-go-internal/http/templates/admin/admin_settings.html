@@ -1,0 +1,41 @@
+{{define "admin_settings.html"}}{{template "base" .}}{{block "shell" .}}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <a class="logo mb-2" href="/admin">glow<span class="sun">go</span> <span class="tiny" style="opacity:.6">ops</span></a>
+    <a href="/admin">📊 Dashboard</a>
+    <a href="/admin/providers?status=pending">🗂 Applications</a>
+    <a href="/admin/users">👥 Users</a>
+    <a href="/admin/bookings?status=all">📅 Bookings</a>
+    <a href="/admin/disputes">⚖️ Disputes</a>
+    <a href="/admin/reports">🚩 Reports</a>
+    <a href="/admin/reviews?status=all">⭐ Reviews</a>
+    <a href="/admin/payouts">💸 Payouts</a>
+    <a href="/admin/settings" class="active">⚙️ Settings</a>
+    <a href="/admin/audit">📜 Audit log</a>
+  </aside>
+  <main class="admin-main" style="max-width:720px">
+    <h1 class="mb-2" data-testid="adm-settings">Platform settings</h1>
+    <form method="post" action="/admin/settings" class="card" data-testid="settings-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <h3 class="section-title">Marketplace economics</h3>
+      <div class="grid grid-2">
+        <div class="field"><label>Commission (basis points, 2000 = 20%)</label><input class="input" type="number" name="commission_bp" value="{{index .Data.Vals "commission_bp"}}" data-testid="set-commission"></div>
+        <div class="field"><label>Deposit % (basis points, 3000 = 30%)</label><input class="input" type="number" name="deposit_bp" value="{{index .Data.Vals "deposit_bp"}}" data-testid="set-deposit"></div>
+        <div class="field"><label>Provider accept window (min)</label><input class="input" type="number" name="accept_window_minutes" value="{{index .Data.Vals "accept_window_minutes"}}" data-testid="set-accept"></div>
+        <div class="field"><label>Booking lead time (hours)</label><input class="input" type="number" name="lead_hours" value="{{index .Data.Vals "lead_hours"}}" data-testid="set-lead"></div>
+        <div class="field"><label>Full-refund cancellation window (hours)</label><input class="input" type="number" name="client_cancel_full_hours" value="{{index .Data.Vals "client_cancel_full_hours"}}" data-testid="set-cancel"></div>
+        <div class="field"><label>No-show grace (min)</label><input class="input" type="number" name="no_show_grace_minutes" value="{{index .Data.Vals "no_show_grace_minutes"}}" data-testid="set-noshow"></div>
+        <div class="field"><label>Provider-cancel client credit (cents)</label><input class="input" type="number" name="provider_cancel_credit_cents" value="{{index .Data.Vals "provider_cancel_credit_cents"}}" data-testid="set-credit"></div>
+        <div class="field"><label>Referral reward (cents)</label><input class="input" type="number" name="referral_credit_cents" value="{{index .Data.Vals "referral_credit_cents"}}" data-testid="set-ref"></div>
+        <div class="field"><label>GlowPoints per $</label><input class="input" type="number" name="glowpoints_per_dollar" value="{{index .Data.Vals "glowpoints_per_dollar"}}" data-testid="set-gp"></div>
+        <div class="field"><label>GlowPoints redeem threshold</label><input class="input" type="number" name="glowpoints_threshold" value="{{index .Data.Vals "glowpoints_threshold"}}" data-testid="set-gpt"></div>
+        <div class="field"><label>Default search radius (km)</label><input class="input" type="number" name="search_radius_km" value="{{index .Data.Vals "search_radius_km"}}" data-testid="set-radius"></div>
+        <div class="field"><label>Max search radius (km)</label><input class="input" type="number" name="max_search_radius_km" value="{{index .Data.Vals "max_search_radius_km"}}" data-testid="set-maxr"></div>
+        <div class="field"><label>Booking rate limit (per hour)</label><input class="input" type="number" name="booking_rate_hour" value="{{index .Data.Vals "booking_rate_hour"}}" data-testid="set-rate"></div>
+      </div>
+      <p class="hint mb-2">Changing economics applies to new bookings only — existing bookings keep their terms.</p>
+      <button class="btn btn-primary" type="submit" data-testid="settings-save">Save settings</button>
+    </form>
+  </main>
+</div>
+{{end}}{{end}}

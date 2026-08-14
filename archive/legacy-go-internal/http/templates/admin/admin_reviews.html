@@ -1,0 +1,43 @@
+{{define "admin_reviews.html"}}{{template "base" .}}{{block "shell" .}}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <a class="logo mb-2" href="/admin">glow<span class="sun">go</span> <span class="tiny" style="opacity:.6">ops</span></a>
+    <a href="/admin">📊 Dashboard</a>
+    <a href="/admin/providers?status=pending">🗂 Applications</a>
+    <a href="/admin/users">👥 Users</a>
+    <a href="/admin/bookings?status=all">📅 Bookings</a>
+    <a href="/admin/disputes">⚖️ Disputes</a>
+    <a href="/admin/reports">🚩 Reports</a>
+    <a href="/admin/reviews?status=all" class="active">⭐ Reviews</a>
+    <a href="/admin/payouts">💸 Payouts</a>
+    <a href="/admin/settings">⚙️ Settings</a>
+    <a href="/admin/audit">📜 Audit log</a>
+  </aside>
+  <main class="admin-main">
+    <h1 class="mb-2">Reviews</h1>
+    <div class="seg-tabs mb-3">
+      <a href="/admin/reviews?status=all" class="{{if eq .Data.Status "all"}}active{{end}}">All</a>
+      <a href="/admin/reviews?status=visible" class="{{if eq .Data.Status "visible"}}active{{end}}">Visible</a>
+      <a href="/admin/reviews?status=hidden" class="{{if eq .Data.Status "hidden"}}active{{end}}">Hidden</a>
+    </div>
+    <div class="col">
+      {{range .Data.Reviews}}
+      <div class="review-card" data-testid="review-card">
+        <div class="review-head">
+          <div><b class="small">{{.ClientName}}</b> <span class="tiny muted">on {{.BookingRef}} · {{.ServiceName}}</span></div>
+          <div class="row"><span class="stars">{{stars .Rating}}</span>{{if .Flagged}}<span class="badge badge-amber">auto-flagged</span>{{end}}</div>
+        </div>
+        <p class="small mt-1" style="font-weight:600">{{.Title}}</p>
+        <p class="small">{{.Body}}</p>
+        <form method="post" action="/admin/reviews/{{.ID}}/toggle" class="row mt-2">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <input type="hidden" name="back" value="{{$.Data.Status}}">
+          {{if eq .Status "visible"}}<button class="btn btn-danger btn-sm" name="status" value="hidden" type="submit" data-testid="review-hide">Hide review</button>
+          {{else}}<button class="btn btn-ok btn-sm" name="status" value="visible" type="submit" data-testid="review-show">Restore</button>{{end}}
+        </form>
+      </div>
+      {{end}}
+    </div>
+  </main>
+</div>
+{{end}}{{end}}

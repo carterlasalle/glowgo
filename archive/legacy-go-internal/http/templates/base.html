@@ -1,0 +1,66 @@
+{{define "base"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF6EE">
+<title>{{.Title}} · GlowGo</title>
+<link rel="stylesheet" href="/static/css/site.css">
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='42' fill='%23F2A33C'/><circle cx='50' cy='50' r='24' fill='%23FF6B4A'/></svg>">
+<script>document.cookie = 'gg_tz=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone) + '; path=/; max-age=31536000';</script>
+</head>
+<body>
+{{if .Flash}}<div class="toast show" id="flash-toast" data-testid="flash">{{.Flash}}</div>{{end}}
+{{block "shell" .}}{{end}}
+<div id="toast" class="toast" role="status"></div>
+<script src="/static/vendor/htmx/htmx.min.js"></script>
+<script src="/static/js/app.js"></script>
+{{block "scripts" .}}{{end}}
+</body>
+</html>{{end}}
+
+{{define "topbar"}}
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="logo" href="/">glow<span class="sun">go</span></a>
+    <nav class="nav-links">
+      {{if .User}}
+        {{if eq .User.Role "client"}}
+          <a class="nav-link" href="/app">Find a tan</a>
+          <a class="nav-link" href="/app/bookings">My bookings</a>
+        {{else if eq .User.Role "provider"}}
+          <a class="nav-link" href="/provider">Today</a>
+          <a class="nav-link" href="/provider/schedule">Schedule</a>
+          <a class="nav-link" href="/provider/earnings">Earnings</a>
+        {{else if eq .User.Role "admin"}}
+          <a class="nav-link" href="/admin">Dashboard</a>
+        {{end}}
+        <a class="nav-link bell" href="/app/notifications" data-testid="nav-bell">🔔{{if gt .UnreadCount 0}}<span class="bell-dot"></span>{{end}}</a>
+        <a class="nav-link" href="{{if eq .User.Role "client"}}/app/profile{{else if eq .User.Role "provider"}}/provider/profile{{else}}/admin{{end}}">{{.User.Name}}</a>
+        <form method="post" action="/logout" style="display:inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="nav-link" type="submit" style="background:none;border:none">Log out</button></form>
+      {{else}}
+        <a class="nav-link hide-m" href="/">Home</a>
+        <a class="nav-link" href="/login">Log in</a>
+        <a class="btn btn-primary btn-sm" href="/signup">Get glowing</a>
+      {{end}}
+    </nav>
+  </div>
+</header>
+{{end}}
+
+{{define "tabbar"}}
+<nav class="tabbar" data-testid="tabbar">
+  {{if eq .User.Role "client"}}
+    <a href="/app" class="{{if .Data.Home}}active{{end}}"><span class="tab-ico">☀️</span>Discover</a>
+    <a href="/app/bookings" class="{{if .Data.Bookings}}active{{end}}"><span class="tab-ico">📅</span>Bookings</a>
+    <a href="/app/notifications" class="{{if .Data.Inbox}}active{{end}}"><span class="tab-ico">💬</span>Inbox{{if gt .UnreadCount 0}}<span class="count-bubble">{{.UnreadCount}}</span>{{end}}</a>
+    <a href="/app/profile" class="{{if .Data.Profile}}active{{end}}"><span class="tab-ico">👤</span>Profile</a>
+  {{else if eq .User.Role "provider"}}
+    <a href="/provider" class="{{if .Data.Today}}active{{end}}"><span class="tab-ico">☀️</span>Today</a>
+    <a href="/provider/schedule" class="{{if .Data.Schedule}}active{{end}}"><span class="tab-ico">🗓️</span>Schedule</a>
+    <a href="/provider/bookings" class="{{if .Data.Bookings}}active{{end}}"><span class="tab-ico">📅</span>Bookings</a>
+    <a href="/provider/earnings" class="{{if .Data.Earnings}}active{{end}}"><span class="tab-ico">💰</span>Earnings</a>
+  {{end}}
+</nav>
+{{end}}

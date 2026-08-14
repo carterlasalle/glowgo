@@ -1,0 +1,80 @@
+{{define "provider_application.html"}}{{template "base" .}}{{block "shell" .}}
+{{template "topbar" .}}
+<div class="wrap app-shell" style="max-width:680px">
+  <h2 class="mt-2 mb-1" data-testid="app-title">Artist application</h2>
+  <p class="small muted mb-2">Required to list your services. Reviewed within 1–2 business days.</p>
+
+  {{if eq .Data.Profile.Status "pending"}}<div class="card mb-2" style="background:var(--warn-soft);border-color:transparent" data-testid="app-status">
+    <b>⏳ Application under review</b>
+  </div>{{end}}
+  {{if eq .Data.Profile.Status "approved"}}<div class="card mb-2" style="background:var(--sage-soft);border-color:transparent" data-testid="app-status">
+    <b>✅ Approved! You're live.</b> <a href="/provider/services">Set up services →</a>
+  </div>{{end}}
+  {{if eq .Data.Profile.Status "rejected"}}<div class="card mb-2" style="background:var(--danger-soft);border-color:transparent" data-testid="app-status">
+    <b>Application not approved</b><p class="small mt-1">{{.Data.Profile.RejectionReason}}</p>
+  </div>{{end}}
+
+  <form method="post" action="/provider/application" class="card mb-2" data-testid="app-form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <h3 class="section-title">Business</h3>
+    <div class="field"><label>Business name *</label><input class="input" name="business_name" value="{{.Data.Profile.BusinessName}}" required data-testid="app-business"></div>
+    <div class="field"><label>Tagline</label><input class="input" name="tagline" value="{{.Data.Profile.Tagline}}" placeholder="One line clients remember" data-testid="app-tagline"></div>
+    <div class="field"><label>Bio</label><textarea class="input" name="bio" rows="3" placeholder="Your story, your style" data-testid="app-bio">{{.Data.Profile.Bio}}</textarea></div>
+    <div class="field"><label>Portfolio photo URLs (one per line)</label><textarea class="input" name="portfolio" rows="2" placeholder="https://…">{{range .Data.Profile.PortfolioList}}{{.}}
+{{end}}</textarea></div>
+    <div class="field"><label>Profile photo URL</label><input class="input" name="photo_url" value="{{.Data.Profile.PhotoURL}}" placeholder="https://…" data-testid="app-photo"></div>
+
+    <h3 class="section-title mt-3">Credentials</h3>
+    <div class="grid grid-2">
+      <div class="field"><label>License / certification type</label><input class="input" name="license_type" value="{{.Data.Profile.LicenseType}}" placeholder="e.g. Esthetician license" data-testid="app-lic-type"></div>
+      <div class="field"><label>License number</label><input class="input" name="license_number" value="{{.Data.Profile.LicenseNumber}}" data-testid="app-lic-no"></div>
+      <div class="field"><label>Issuing state</label><input class="input" name="license_state" value="{{.Data.Profile.LicenseState}}" data-testid="app-lic-state"></div>
+      <div class="field"><label>Insurance carrier</label><input class="input" name="insurance_carrier" value="{{.Data.Profile.InsuranceCarrier}}" data-testid="app-ins-carrier"></div>
+      <div class="field"><label>Policy number</label><input class="input" name="insurance_policy" value="{{.Data.Profile.InsurancePolicy}}" data-testid="app-ins-pol"></div>
+      <div class="field"><label>Insurance expiry</label><input class="input" type="date" name="insurance_expiry" value="{{.Data.Profile.InsuranceExpiry}}" data-testid="app-ins-exp"></div>
+      <div class="field"><label>Sanitation training cert</label><input class="input" name="sanitation_cert" value="{{.Data.Profile.SanitationCert}}" placeholder="e.g. NSTPA Certified" data-testid="app-san-cert"></div>
+      <div class="field"><label>Cert date</label><input class="input" type="date" name="sanitation_date" value="{{.Data.Profile.SanitationDate}}" data-testid="app-san-date"></div>
+    </div>
+
+    <h3 class="section-title mt-3">Service area</h3>
+    <div class="grid grid-2">
+      <div class="field"><label>Base address</label><input class="input" name="base_address" value="{{.Data.Profile.BaseAddress}}" placeholder="City or neighborhood" data-testid="app-base-addr"></div>
+      <div class="field"><label>Max travel radius (km)</label><input class="input" type="number" name="radius" value="{{printf "%.0f" .Data.Profile.RadiusKm}}" data-testid="app-radius"></div>
+      <div class="field"><label>Rate per km beyond 5 km free (¢)</label><input class="input" type="number" name="per_km_rate" value="{{.Data.Profile.PerKmRateCents}}" data-testid="app-perkm"></div>
+      <div class="field"><label>Timezone</label>
+        <select class="select" name="provider_tz" data-testid="app-tz">
+          <option value="America/New_York" {{if eq .Data.Profile.ProviderTZ "America/New_York"}}selected{{end}}>Eastern (New York)</option>
+          <option value="America/Chicago" {{if eq .Data.Profile.ProviderTZ "America/Chicago"}}selected{{end}}>Central (Chicago)</option>
+          <option value="America/Denver" {{if eq .Data.Profile.ProviderTZ "America/Denver"}}selected{{end}}>Mountain (Denver)</option>
+          <option value="America/Los_Angeles" {{if eq .Data.Profile.ProviderTZ "America/Los_Angeles"}}selected{{end}}>Pacific (LA)</option>
+          <option value="UTC" {{if eq .Data.Profile.ProviderTZ "UTC"}}selected{{end}}>UTC</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>Pin your base on the map</label>
+      <div class="map-wrap" style="height:220px"><div id="app-map"></div></div>
+      <input type="hidden" name="lat" id="app-lat" value="{{.Data.Profile.BaseLat}}">
+      <input type="hidden" name="lng" id="app-lng" value="{{.Data.Profile.BaseLng}}">
+    </div>
+
+    <button class="btn btn-primary btn-lg btn-block mt-3" type="submit" data-testid="app-submit">{{if .Data.Profile.BusinessName}}Update & resubmit{{else}}Submit application{{end}}</button>
+  </form>
+</div>
+{{template "tabbar" .}}
+{{end}}{{block "scripts" .}}
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script>
+  var map = L.map('app-map').setView([33.749, -84.388], 11);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+  var mk = null;
+  var ilat = parseFloat(document.getElementById('app-lat').value) || 0;
+  var ilng = parseFloat(document.getElementById('app-lng').value) || 0;
+  if (ilat) { mk = L.marker([ilat, ilng]).addTo(map); map.setView([ilat, ilng], 12); }
+  map.on('click', function (e) {
+    if (mk) map.removeLayer(mk);
+    mk = L.marker(e.latlng).addTo(map);
+    document.getElementById('app-lat').value = e.latlng.lat.toFixed(5);
+    document.getElementById('app-lng').value = e.latlng.lng.toFixed(5);
+  });
+</script>
+{{end}}{{end}}

@@ -1,0 +1,53 @@
+{{define "admin_payouts.html"}}{{template "base" .}}{{block "shell" .}}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <a class="logo mb-2" href="/admin">glow<span class="sun">go</span> <span class="tiny" style="opacity:.6">ops</span></a>
+    <a href="/admin">📊 Dashboard</a>
+    <a href="/admin/providers?status=pending">🗂 Applications</a>
+    <a href="/admin/users">👥 Users</a>
+    <a href="/admin/bookings?status=all">📅 Bookings</a>
+    <a href="/admin/disputes">⚖️ Disputes</a>
+    <a href="/admin/reports">🚩 Reports</a>
+    <a href="/admin/reviews?status=all">⭐ Reviews</a>
+    <a href="/admin/payouts" class="active">💸 Payouts</a>
+    <a href="/admin/settings">⚙️ Settings</a>
+    <a href="/admin/audit">📜 Audit log</a>
+  </aside>
+  <main class="admin-main">
+    <div class="row-between mb-2">
+      <h1>Payouts</h1>
+      <div class="row">
+        <span class="chip chip-amber">Due this cycle: <b>{{.Data.TotalPending}}</b></span>
+        <form method="post" action="/admin/payouts/run" class="row"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <input class="input" type="password" name="admin_password" placeholder="Admin password to confirm" style="width:200px" data-testid="admin-password">
+          <button class="btn btn-primary" type="submit" data-testid="run-payouts">Run weekly payout</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <h3 class="section-title">Provider wallets</h3>
+      <table class="table">
+        <thead><tr><th>Provider</th><th>Balance</th></tr></thead>
+        <tbody data-testid="wallet-table">
+          {{if .Data.Wallets}}
+          {{range .Data.Wallets}}<tr><td>#{{.ProviderID}}</td><td><b>{{money .BalanceCents}}</b></td></tr>{{end}}
+          {{else}}<tr><td colspan="2" class="small muted">No pending balances.</td></tr>{{end}}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">Payout history</h3>
+      <table class="table">
+        <thead><tr><th>When</th><th>Provider</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody data-testid="payout-table">
+          {{range .Data.Payouts}}
+          <tr><td class="small">{{fdate .CreatedAt $.TZ}}</td><td>{{.BusinessName}} ({{.ProviderName}})</td><td><b>{{money .AmountCents}}</b></td><td><span class="pill {{statusClass .Status}}">{{.Status}}</span></td></tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+{{end}}{{end}}

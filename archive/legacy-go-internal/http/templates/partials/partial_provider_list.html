@@ -1,0 +1,30 @@
+{{define "partial_provider_list.html"}}
+{{if .Providers}}
+<div class="col" data-testid="provider-list">
+  {{range .Providers}}
+  <a class="card hoverable provider-card" href="/app/providers/{{.UserID}}" style="text-decoration:none;color:inherit" data-testid="provider-card" data-lat="{{.Lat}}" data-lng="{{.Lng}}">
+    {{if .PhotoURL}}<img class="provider-photo" src="{{.PhotoURL}}" alt="" loading="lazy">{{else}}<div class="provider-photo" style="display:flex;align-items:center;justify-content:center;font-size:26px">☀️</div>{{end}}
+    <div class="col" style="gap:6px;flex:1">
+      <div class="row-between">
+        <span class="provider-name">{{.BusinessName}}</span>
+        <span class="price-from" data-testid="price-from">from {{money .PriceFrom}}</span>
+      </div>
+      <div class="rating-line"><span class="stars">{{stars .AvgRating}}</span><span>{{printf "%.1f" .AvgRating}} ({{.RatingCount}})</span></div>
+      <div class="dist-line">
+        <span>📍 {{printf "%.1f" .DistanceKm}} km away</span>
+        {{if .Verified}}<span class="badge">✓ Licensed & Insured</span>{{end}}
+        {{if .NextSlot}}<span class="next-slot">Next: {{ftime .NextSlot "America/New_York"}}</span>{{end}}
+      </div>
+      <div class="small muted">{{.Tagline}}</div>
+    </div>
+  </a>
+  {{end}}
+</div>
+{{else}}
+<div class="empty" data-testid="provider-list-empty">
+  <span class="big">🌙</span>
+  <b>No artists found nearby</b>
+  <p class="small">Try widening your search radius or a different service.</p>
+</div>
+{{end}}
+{{end}}

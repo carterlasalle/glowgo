@@ -1,0 +1,9 @@
+{{define "partial_slots.html"}}
+{{if .Slots}}
+<div class="slot-grid" data-testid="slot-grid">
+  {{range .Slots}}<button type="button" class="slot" data-start="{{.Format "15:04"}}" data-testid="slot">{{.In .TZ.Format "3:04 PM"}}</button>{{end}}
+</div>
+{{else}}
+<p class="small muted" data-testid="slots-empty">No available times on this day. Try another date.</p>
+{{end}}
+{{end}}

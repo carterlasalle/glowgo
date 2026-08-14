@@ -1,0 +1,59 @@
+{{define "client_profile.html"}}{{template "base" .}}{{block "shell" .}}
+{{template "topbar" .}}
+<div class="wrap app-shell" style="max-width:560px">
+  <h2 class="mt-2 mb-2" data-testid="profile-title">Your profile</h2>
+
+  <div class="card mb-2 row-between">
+    <div class="row"><div class="avatar">{{slice .Data.User.Name 0 1}}</div>
+      <div><b data-testid="profile-name">{{.Data.User.Name}}</b><div class="small muted">{{.Data.User.Email}}</div></div>
+    </div>
+    <span class="chip chip-sage">☀️ GlowPoints: {{money .Data.Credits}}</span>
+  </div>
+
+  <div class="card mb-2">
+    <h3 class="section-title">Your glow profile</h3>
+    <p class="small muted mb-2">Helps artists prep for your skin. The dial picks your base tone.</p>
+    <form method="post" action="/app/profile" data-testid="profile-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="field"><label>Full name</label><input class="input" name="name" value="{{.Data.User.Name}}" data-testid="pf-name"></div>
+      <div class="field"><label>Phone</label><input class="input" name="phone" value="{{.Data.User.Phone}}" placeholder="For your artist on service day" data-testid="pf-phone"></div>
+      <div class="field"><label>Skin tone — turn the dial</label>
+        <div class="dial-wrap">
+          <div class="dial" id="glow-dial" data-testid="glow-dial" style="background:{{skinColor .Data.Profile.SkinTone}}">
+            <div class="dial-ticks"></div>
+            <div class="dial-knob" id="dial-knob">☀️</div>
+          </div>
+        </div>
+        <input type="hidden" name="skin_tone" id="skin_tone" value="{{.Data.Profile.SkinTone}}">
+        <div class="dial-label" id="dial-label">{{skinName .Data.Profile.SkinTone}}</div>
+      </div>
+      <div class="field"><label>Glow preference</label>
+        <select class="select" name="glow_level" data-testid="pf-glow">
+          {{range $g := glowLevels}}<option value="{{$g}}" {{if eq $g $.Data.Profile.GlowLevel}}selected{{end}}>{{$g}}</option>{{end}}
+        </select>
+      </div>
+      <div class="field"><label>Sensitivities / allergies</label><input class="input" name="sensitivities" value="{{.Data.Profile.Sensitivities}}" placeholder="e.g. sensitive skin, aloe allergy" data-testid="pf-sens"></div>
+      <div class="field"><label>Default address</label><input class="input" name="default_address" value="{{.Data.Profile.DefaultAddress}}" data-testid="pf-address"></div>
+      <input type="hidden" name="lat" value="{{.Data.Profile.DefaultLat}}"><input type="hidden" name="lng" value="{{.Data.Profile.DefaultLng}}">
+      <button class="btn btn-primary" type="submit" data-testid="profile-save">Save profile</button>
+    </form>
+  </div>
+
+  {{if .Data.Profile.ReferralCode}}
+  <div class="card mb-2" style="background:linear-gradient(120deg, rgba(242,163,60,.14), rgba(255,107,74,.1));border-color:transparent">
+    <h3 class="section-title">Invite a friend, glow together 💛</h3>
+    <p class="small muted">Share your code — when they complete their first tan, you both get <b>$10</b> credit.</p>
+    <div class="row mt-1">
+      <code class="grow" style="background:var(--white);border:1.5px dashed var(--line-strong);border-radius:12px;padding:10px 14px;font-size:16px;letter-spacing:2px" data-testid="ref-code">{{.Data.Profile.ReferralCode}}</code>
+      <button class="btn btn-dark btn-sm" onclick="navigator.clipboard.writeText('{{.Data.Profile.ReferralCode}}');ggToast('Copied!')" data-testid="copy-ref">Copy</button>
+    </div>
+  </div>
+  {{end}}
+
+  <a class="btn btn-ghost btn-block" href="/app/bookings">View my bookings</a>
+</div>
+{{template "tabbar" .}}
+{{end}}{{block "scripts" .}}
+<script src="/static/js/dial.js"></script>
+<script>ggInitDial({{.Data.Profile.SkinTone}});</script>
+{{end}}{{end}}

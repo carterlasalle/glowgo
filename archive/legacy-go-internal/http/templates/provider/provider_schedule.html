@@ -1,0 +1,68 @@
+{{define "provider_schedule.html"}}{{template "base" .}}{{block "shell" .}}
+{{template "topbar" .}}
+{{$dow := .Data.DowNames}}
+<div class="wrap app-shell" style="max-width:720px">
+  <h2 class="mt-2 mb-1" data-testid="sched-title">Schedule</h2>
+  <p class="small muted mb-2">Your weekly hours. Clients see only open slots. Buffer ({{.Data.Profile.BufferMinutes}} min) is kept free between bookings for travel & setup.</p>
+
+  <div class="card mb-2">
+    <h3 class="section-title">Weekly hours</h3>
+    <form method="post" action="/provider/schedule/rule" class="col" data-testid="weekly-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      {{range $i := seq 7}}
+      {{$day := sub $i 1}}
+      {{$rule := index $.Data.RulesByDow $day}}
+      <div class="sched-day" data-testid="sched-day-{{$day}}">
+        <span class="dow">{{index $dow $day}}</span>
+        <input type="hidden" name="dow" value="{{$day}}">
+        <input type="time" name="start" value="{{if $rule}}{{minToTime $rule.StartMinute}}{{else}}09:00{{end}}" data-testid="start-{{$day}}">
+        <span>→</span>
+        <input type="time" name="end" value="{{if $rule}}{{minToTime $rule.EndMinute}}{{else}}17:00{{end}}" data-testid="end-{{$day}}">
+        {{if $rule}}<span class="pill pill-ok">Open</span>
+        <button class="btn btn-ghost btn-sm" formaction="/provider/schedule/rule/{{$day}}/remove" type="submit" data-testid="close-{{$day}}">Close</button>
+        {{else}}<span class="sched-off" data-testid="closed-{{$day}}">Closed</span>{{end}}
+      </div>
+      {{end}}
+      <button class="btn btn-primary" type="submit" data-testid="sched-save">Save weekly hours</button>
+    </form>
+  </div>
+
+  <div class="card mb-2">
+    <h3 class="section-title">Day offs & special hours</h3>
+    <form method="post" action="/provider/schedule/override" class="row" style="flex-wrap:wrap" data-testid="override-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input class="input" type="date" name="date" required data-testid="ov-date">
+      <select class="select" name="kind" data-testid="ov-kind">
+        <option value="blocked">Blocked (day off)</option>
+        <option value="open">Open (special hours)</option>
+      </select>
+      <input class="input" type="time" name="start" data-testid="ov-start">
+      <input class="input" type="time" name="end" data-testid="ov-end">
+      <button class="btn btn-dark btn-sm" type="submit" data-testid="ov-add">Add</button>
+    </form>
+    {{if .Data.Overrides}}
+    <div class="col mt-2">
+      {{range .Data.Overrides}}
+      <div class="row-between small" style="padding:6px 0;border-bottom:1px dashed var(--line)">
+        <span>{{.Date}} — <span class="pill {{if eq .Kind "blocked"}}pill-danger{{else}}pill-ok{{end}}">{{if eq .Kind "blocked"}}Day off{{else}}Special hours{{end}}</span></span>
+        <form method="post" action="/provider/schedule/override/{{.ID}}/remove"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-ghost btn-sm" type="submit">Remove</button></form>
+      </div>
+      {{end}}
+    </div>
+    {{end}}
+  </div>
+
+  {{if .Data.Bookings}}
+  <div class="card">
+    <h3 class="section-title">Upcoming commitments</h3>
+    {{range .Data.Bookings}}{{if ne .Status "cancelled"}}
+    <div class="row-between small" style="padding:6px 0;border-bottom:1px dashed var(--line)">
+      <span>{{ftime .ScheduledStart $.TZ}} · {{.ServiceName}} · {{.ClientName}}</span>
+      <span class="pill {{statusClass .Status}}">{{statusLabel .Status}}</span>
+    </div>
+    {{end}}{{end}}
+  </div>
+  {{end}}
+</div>
+{{template "tabbar" .}}
+{{end}}{{end}}

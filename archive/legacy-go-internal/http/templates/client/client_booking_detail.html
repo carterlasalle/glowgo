@@ -1,0 +1,170 @@
+{{define "client_booking_detail.html"}}{{template "base" .}}{{block "shell" .}}
+{{template "topbar" .}}
+{{$b := .Data.Booking}}
+<div class="wrap app-shell" data-testid="booking-detail">
+  <div class="row mt-2 mb-2">
+    <a class="btn btn-ghost btn-sm" href="/app/bookings">← My bookings</a>
+    <span class="pill {{statusClass $b.Status}}" data-testid="booking-status">{{statusLabel $b.Status}}</span>
+    <span class="tiny muted">{{$b.Ref}}</span>
+  </div>
+
+  {{if eq $b.Status "requested"}}<div class="card mb-2" style="background:var(--warn-soft);border-color:transparent" data-testid="requested-notice">
+    <b>⏳ Awaiting {{$b.BusinessName}}'s confirmation</b>
+    <p class="small mt-1">Your deposit is protected. If they don't respond within 60 minutes, it's automatically refunded.</p>
+  </div>{{end}}
+  {{if eq $b.Status "disputed"}}<div class="card mb-2" style="background:var(--warn-soft);border-color:transparent">
+    <b>⚖️ In dispute</b>
+    <p class="small mt-1">Our team is reviewing. You'll hear from us within 48 hours.</p>
+  </div>{{end}}
+
+  <div class="card mb-2">
+    <div class="row" style="align-items:flex-start;gap:14px">
+      {{if $b.ProviderPhoto}}<img class="provider-photo" src="{{$b.ProviderPhoto}}" alt="">{{end}}
+      <div class="col grow">
+        <h3>{{$b.BusinessName}}</h3>
+        <div class="rating-line"><span class="stars">{{stars $b.AvgRating}}</span><span>{{printf "%.1f" $b.AvgRating}}</span></div>
+        <div class="small muted">{{$b.ServiceName}} · {{$b.DurationMinutes}} min · {{$b.Address}}</div>
+        {{if $b.Notes}}<p class="small" style="background:var(--cream);border-radius:10px;padding:8px 12px">“{{$b.Notes}}”</p>{{end}}
+      </div>
+    </div>
+    <hr class="divider">
+    {{if .Data.PrepGuide}}<div class="card-flat mb-2" data-testid="prep-guide"><b class="small">🧴 Prep checklist</b><p class="small mt-1">{{.Data.PrepGuide}}</p></div>{{end}}
+    <div class="grid grid-2">
+      <div class="col">
+        <span class="tiny muted">WHEN</span><b>{{ftime $b.ScheduledStart $.TZ}}</b>
+        <span class="tiny muted mt-1">TRAVEL</span><b>{{printf "%.1f" $b.DistanceKm}} km</b>
+      </div>
+      <div class="col">
+        <span class="tiny muted">DEPOSIT PAID</span><b class="sage">{{money $b.DepositCents}}</b>
+        <span class="tiny muted mt-1">BALANCE DUE</span><b>{{money $b.BalanceCents}}</b>
+      </div>
+    </div>
+    {{if gt $b.TipCents 0}}<p class="small mt-1">Tip: {{money $b.TipCents}} 💛</p>{{end}}
+  </div>
+
+  {{if .Data.Addons}}
+  <div class="card mb-2">
+    <h3 class="section-title">Add-ons</h3>
+    {{range .Data.Addons}}<div class="row-between small"><span>{{.Name}}</span><b>{{money .PriceCents}}</b></div>{{end}}
+  </div>
+  {{end}}
+
+  {{if and (eq $b.Status "in_progress") $b.ConfirmCode}}
+  <div class="card mb-2" data-testid="confirm-box" style="border-color:var(--amber);background:linear-gradient(120deg, rgba(242,163,60,.12), rgba(255,107,74,.08))">
+    <h3 class="section-title">✨ Service finished — confirm to pay</h3>
+    <p class="small muted">Your artist showed you a 4-digit code. Enter it to complete the booking and charge the balance. Add a tip if they earned it!</p>
+    <form method="post" action="/app/bookings/{{$b.ID}}/confirm" class="col mt-2" data-testid="confirm-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="field"><label>Confirmation code</label>
+        <input class="input" name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required style="font-size:22px;letter-spacing:8px;text-align:center" placeholder="••••" data-testid="confirm-code-input">
+      </div>
+      <div class="field"><label>Tip for {{$b.BusinessName}} (optional)</label>
+        <div class="row" style="flex-wrap:wrap" data-testid="tip-row">
+          {{range $t := tipOptions}}<button type="button" class="chip tip-btn" data-tip="{{$t}}" style="cursor:pointer;font-size:14px;padding:9px 16px">{{money $t}}</button>{{end}}
+          <input class="input" type="number" name="tip" id="tip-input" value="0" min="0" step="1" style="width:110px" data-testid="tip-input">
+        </div>
+      </div>
+      <button class="btn btn-primary btn-lg" type="submit" data-testid="confirm-submit">Confirm & pay {{money $b.BalanceCents}}</button>
+      <p class="tiny muted">Balance {{money $b.BalanceCents}} is charged to the card on file. You can dispute within 72h if something's wrong.</p>
+    </form>
+  </div>
+  {{end}}
+
+  {{if eq $b.Status "completed"}}{{if not .Data.Review}}  <div class="card mb-2" data-testid="review-box">
+    <h3 class="section-title">How was your glow?</h3>
+    <form method="post" action="/app/bookings/{{$b.ID}}/review" data-testid="review-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="row mb-1">
+        <span class="small muted">Rating:</span>
+        {{range $i := seq 1 5}}<label class="star-pick"><input type="radio" name="rating" value="{{$i}}" {{if eq $i 5}}checked{{end}} class="hidden"><span class="star" style="font-size:26px;cursor:pointer;color:var(--ink-faint)">★</span></label>{{end}}
+      </div>
+      <div class="field"><label>Title</label><input class="input" name="title" placeholder="Even color, on time…" data-testid="review-title"></div>
+      <div class="field"><label>Review</label><textarea class="input" name="body" rows="3" placeholder="How did it go?" data-testid="review-body"></textarea></div>
+      <div class="field"><label>Tags</label><div class="row" style="flex-wrap:wrap" id="review-tags">
+        {{range $t := tagOptions}}<label class="chip" style="cursor:pointer"><input type="checkbox" name="tags" value="{{$t}}" class="hidden"><span>{{$t}}</span></label>{{end}}
+      </div></div>
+      <button class="btn btn-primary" type="submit" data-testid="review-submit">Post review</button>
+    </form>
+  </div>
+  {{else}}
+  <div class="card mb-2" data-testid="my-review">
+    <div class="row-between"><b>Your review</b><span class="stars">{{stars .Data.Review.Rating}}</span></div>
+    <p class="mt-1">{{.Data.Review.Title}}</p>
+    <p class="small muted">{{.Data.Review.Body}}</p>
+  </div>
+  {{end}}{{end}}
+
+  {{if .Data.Review}}{{if .Data.Review.Reply}}
+  <div class="reply-box" data-testid="provider-reply"><b>{{$b.BusinessName}} replied:</b> {{.Data.Review.Reply}}</div>
+  {{end}}{{end}}
+
+  <div class="card mb-2">
+    <h3 class="section-title">Chat with {{$b.BusinessName}}</h3>
+    <div class="chat" id="chat" data-testid="chat">
+      {{range .Data.Messages}}
+      <div class="msg {{if eq .SenderID $b.ClientID}}me{{else}}them{{end}} {{if eq .Kind "system"}}system{{end}}" data-testid="msg">
+        {{if eq .Kind "system"}}<span class="small">{{.Body}}</span>{{else}}{{.Body}}<small>{{.SenderName}} · {{ftimeShort .CreatedAt $.TZ}}</small>{{end}}
+      </div>
+      {{end}}
+    </div>
+    {{if and (ne $b.Status "cancelled") (ne $b.Status "refunded")}}
+    <form method="post" action="/app/bookings/{{$b.ID}}/message" class="chat-form" data-testid="chat-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input class="input" name="body" placeholder="Message {{$b.BusinessName}}…" required maxlength="2000" data-testid="chat-input">
+      <button class="btn btn-dark btn-sm" type="submit">Send</button>
+    </form>
+    {{end}}
+  </div>
+
+  {{if and (eq .Data.IsClient true) (or (eq $b.Status "confirmed") (eq $b.Status "in_progress"))}}
+  <div class="card mb-2" style="border-color:var(--danger-soft)">
+    <h3 class="section-title" style="color:var(--danger)">Need to cancel?</h3>
+    <form method="post" action="/app/bookings/{{$b.ID}}/cancel" data-testid="cancel-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="field"><label>Reason</label><input class="input" name="reason" placeholder="Why are you cancelling?" data-testid="cancel-reason"></div>
+      <button class="btn btn-danger" type="submit" onclick="return ggConfirm('Cancel this booking? Refunds follow the 24h policy.')" data-testid="cancel-submit">Cancel booking</button>
+      <p class="hint">≥24h before start: full deposit refund. <24h: 50% back, 50% goes to your artist.</p>
+    </form>
+  </div>
+  {{end}}
+
+  {{if and (eq .Data.IsClient true) (or (eq $b.Status "completed") (eq $b.Status "no_show") (eq $b.Status "in_progress"))}}
+  <div class="card mb-2">
+    <h3 class="section-title">Something wrong?</h3>
+    <form method="post" action="/app/bookings/{{$b.ID}}/dispute" data-testid="dispute-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="field"><label>Describe the issue</label><textarea class="input" name="reason" rows="2" required placeholder="What happened?" data-testid="dispute-reason"></textarea></div>
+      <button class="btn btn-ghost" type="submit" data-testid="dispute-submit">Open a dispute</button>
+    </form>
+  </div>
+  {{end}}
+</div>
+{{template "tabbar" .}}
+{{end}}{{block "scripts" .}}
+<script>
+  // star picker
+  document.querySelectorAll('.star-pick').forEach(function (label) {
+    var input = label.querySelector('input');
+    var star = label.querySelector('.star');
+    label.addEventListener('mouseenter', function () {
+      var sibs = Array.from(label.parentElement.querySelectorAll('.star'));
+      var idx = Array.from(label.parentElement.querySelectorAll('.star-pick')).indexOf(label);
+      sibs.forEach(function (s, i) { s.style.color = i <= idx ? '#F2A33C' : 'var(--ink-faint)'; });
+    });
+    label.parentElement.addEventListener('mouseleave', function () {
+      document.querySelectorAll('.star').forEach(function (s) { s.style.color = 'var(--ink-faint)'; });
+    });
+  });
+  // scroll chat to bottom
+  var chat = document.getElementById('chat');
+  if (chat) chat.scrollTop = chat.scrollHeight;
+  // tip chips
+  document.querySelectorAll('.tip-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.getElementById('tip-input').value = btn.dataset.tip;
+      document.querySelectorAll('.tip-btn').forEach(function (b) { b.style.background = ''; b.style.color = ''; });
+      btn.style.background = 'var(--amber)'; btn.style.color = '#fff';
+    });
+  });
+</script>
+{{end}}{{end}}

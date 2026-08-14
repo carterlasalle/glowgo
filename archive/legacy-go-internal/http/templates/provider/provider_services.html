@@ -1,0 +1,53 @@
+{{define "provider_services.html"}}{{template "base" .}}{{block "shell" .}}
+{{template "topbar" .}}
+<div class="wrap app-shell" style="max-width:720px">
+  <h2 class="mt-2 mb-2" data-testid="svc-title">Services & add-ons</h2>
+
+  <div class="card mb-2">
+    <h3 class="section-title">Services</h3>
+    {{if .Data.Services}}
+    {{range .Data.Services}}
+    <div class="row-between" style="padding:10px 0;border-bottom:1px dashed var(--line)" data-testid="service-row">
+      <div class="col" style="gap:2px">
+        <b>{{.Name}} {{if not .Active}}<span class="badge">paused</span>{{end}}</b>
+        <span class="small muted">{{.DurationMinutes}} min · {{.Description}}</span>
+      </div>
+      <div class="row">
+        <b>{{money .PriceCents}}</b>
+        <form method="post" action="/provider/services/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-ghost btn-sm" type="submit" data-testid="svc-toggle">{{if .Active}}Pause{{else}}Resume{{end}}</button></form>
+      </div>
+    </div>
+    {{end}}
+    {{else}}<div class="empty"><span class="big">🧴</span><b>No services yet</b><p class="small">Add your first service below.</p></div>{{end}}
+
+    <form method="post" action="/provider/services" class="grid grid-2 mt-3" data-testid="service-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="field"><label>Name</label><input class="input" name="name" placeholder="Signature Glow" data-testid="svc-name"></div>
+      <div class="field"><label>Description</label><input class="input" name="description" placeholder="What's included" data-testid="svc-desc"></div>
+      <div class="field"><label>Duration (min)</label><input class="input" type="number" name="duration" min="15" step="15" value="45" data-testid="svc-dur"></div>
+      <div class="field"><label>Price ($)</label><input class="input" type="number" name="price" min="1" step="1" placeholder="65" data-testid="svc-price"></div>
+      <div><button class="btn btn-primary btn-sm" type="submit" data-testid="svc-add">Add service</button></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 class="section-title">Add-ons</h3>
+    {{if .Data.Addons}}
+    {{range .Data.Addons}}
+    <div class="row-between" style="padding:8px 0;border-bottom:1px dashed var(--line)">
+      <span><b>{{.Name}}</b> <span class="small muted">({{if .DurationMinutes}}{{.DurationMinutes}} min · {{end}}+{{money .PriceCents}})</span></span>
+      <form method="post" action="/provider/addons/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-ghost btn-sm" type="submit">{{if .Active}}Pause{{else}}Resume{{end}}</button></form>
+    </div>
+    {{end}}
+    {{end}}
+    <form method="post" action="/provider/addons" class="grid grid-2 mt-3" data-testid="addon-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="field"><label>Name</label><input class="input" name="name" placeholder="Caramel Bronzer" data-testid="addon-name"></div>
+      <div class="field"><label>Price ($)</label><input class="input" type="number" name="price" min="1" step="1" placeholder="20" data-testid="addon-price"></div>
+      <div class="field"><label>Duration (min)</label><input class="input" type="number" name="duration" min="0" value="5" data-testid="addon-dur"></div>
+      <div><button class="btn btn-dark btn-sm" type="submit" data-testid="addon-add">Add add-on</button></div>
+    </form>
+  </div>
+</div>
+{{template "tabbar" .}}
+{{end}}{{end}}
