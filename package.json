@@ -1,0 +1,21 @@
+{
+  "name": "glowgo",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/web"
+  ],
+  "devDependencies": {
+    "@convex-dev/auth": "^0.0.95",
+    "convex": "^1.44.0"
+  },
+  "scripts": {
+    "dev:web": "npm run dev -w apps/web",
+    "dev:convex": "npx convex dev --local",
+    "deploy:convex": "npx convex deploy"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "stripe": "^22.5.0"
+  }
+}

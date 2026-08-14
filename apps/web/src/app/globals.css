@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ivory: #fbf6ee;
+  --color-cream: #f4ead8;
+  --color-sand: #ead9bc;
+  --color-espresso: #241a12;
+  --color-ink: #3a2d20;
+  --color-ink-soft: #7a6a58;
+  --color-ink-faint: #a8977f;
+  --color-amber: #f2a33c;
+  --color-amber-deep: #d97e1f;
+  --color-coral: #ff6b4a;
+  --color-coral-deep: #e8532f;
+  --color-plum: #4a2c3a;
+  --color-plum-soft: #6e4a5e;
+  --color-sage: #5e8c61;
+  --color-sage-soft: #dce8d6;
+  --color-danger: #c2453a;
+  --color-danger-soft: #f6ddd8;
+  --color-warn: #b97b0e;
+  --color-warn-soft: #f8e9c8;
+  --color-line: #e8dcc8;
+  --color-line-strong: #d9c8ac;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-ui: var(--font-outfit), system-ui, sans-serif;
+}
+
+:root {
+  --background: #fbf6ee;
+  --foreground: #241a12;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-outfit), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-fraunces), Georgia, serif;
+  letter-spacing: -0.01em;
+}
+
+/* ── component classes ─────────────────────────────── */
+.card {
+  @apply rounded-[20px] border border-line bg-white p-5 shadow-[0_1px_2px_rgba(36,26,18,.06),0_1px_3px_rgba(36,26,18,.05)];
+}
+.card-hover {
+  @apply transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_4px_16px_rgba(36,26,18,.09)];
+}
+.btn,
+.btn-primary,
+.btn-dark,
+.btn-ghost,
+.btn-danger,
+.btn-ok,
+.btn-sm,
+.btn-lg,
+.btn-block {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-semibold transition-all duration-150 active:scale-[.97] disabled:opacity-45 disabled:cursor-not-allowed;
+}
+.btn-primary {
+  @apply bg-coral text-white shadow-[0_4px_14px_rgba(255,107,74,.35)] hover:bg-coral-deep;
+}
+.btn-dark {
+  @apply bg-espresso text-ivory hover:bg-[#3a2b1e];
+}
+.btn-ghost {
+  @apply border-[1.5px] border-line-strong bg-transparent text-ink hover:border-ink-soft hover:bg-white;
+}
+.btn-danger {
+  @apply bg-danger-soft text-danger hover:bg-[#eec7c0];
+}
+.btn-ok {
+  @apply bg-sage-soft text-[#3e6b41] hover:bg-[#cbdfc4];
+}
+.btn-sm { @apply px-3.5 py-1.5 text-[13.5px]; }
+.btn-lg { @apply px-7 py-3.5 text-base; }
+.btn-block { @apply w-full; }
+
+.input {
+  @apply w-full rounded-xl border-[1.5px] border-line-strong bg-white px-3.5 py-3 text-[15px] text-espresso transition-all placeholder:text-ink-faint focus:border-amber focus:shadow-[0_0_0_3px_rgba(242,163,60,.18)] focus:outline-none;
+}
+.field { @apply mb-3.5 flex flex-col gap-1.5; }
+.field label { @apply text-[13px] font-semibold tracking-wide text-ink-soft; }
+.hint { @apply mt-1 text-xs text-ink-faint; }
+
+.pill,
+.pill-ok,
+.pill-warn,
+.pill-danger,
+.pill-muted {
+  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider;
+}
+.pill-ok { @apply bg-sage-soft text-[#3e6b41]; }
+.pill-warn { @apply bg-warn-soft text-warn; }
+.pill-danger { @apply bg-danger-soft text-danger; }
+.pill-muted { @apply bg-[#ede5d8] text-ink-soft; }
+
+.chip,
+.chip-sage,
+.chip-amber,
+.chip-plum {
+  @apply inline-flex items-center gap-1.5 rounded-full bg-cream px-3 py-1.5 text-[13px] font-medium text-ink;
+}
+.chip-sage { @apply bg-sage-soft text-[#3e6b41]; }
+.chip-amber { @apply bg-warn-soft text-warn; }
+.chip-plum { @apply bg-[#f0e4ec] text-plum-soft; }
+
+.badge {
+  @apply inline-flex items-center gap-1 rounded-lg bg-plum px-2 py-0.5 text-[11.5px] font-semibold text-[#f3e7ee];
+}
+
+.stars { @apply text-amber tracking-[2px]; }
+
+/* glow orb (Orbs canvas host) */
+.glow-orbs { @apply pointer-events-none absolute inset-0 overflow-hidden; }
+
+@keyframes glowburst {
+  0% { box-shadow: 0 0 0 0 rgba(242, 163, 60, 0.7); }
+  70% { box-shadow: 0 0 0 26px rgba(242, 163, 60, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(242, 163, 60, 0); }
+}
+.glow-burst { animation: glowburst 1.1s ease-out 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
