@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { useConvexAuth } from "@convex-dev/auth/react";
+import { useConvexAuth } from "@/components/auth-context";
 import { useToast } from "@/components/toast";
 import { authSignIn, PENDING_AUTH } from "@/lib/auth";
 import { motion } from "motion/react";

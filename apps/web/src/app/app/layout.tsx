@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { useConvexAuth } from "@convex-dev/auth/react";
+import { useConvexAuth } from "@/components/auth-context";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 

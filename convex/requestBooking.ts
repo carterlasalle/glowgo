@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
-import { getUser,
+import { getUser, getUserDebug,
   now,
   hourMs,
   haversineKm,
@@ -55,8 +55,8 @@ export const requestBooking = mutation({
     idemKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const user = await getUser(ctx);
-    if (!user) throw new Error("User not found");
+    const { user, subject } = await getUserDebug(ctx);
+    if (!user) throw new Error(`User not found (subject=${subject ?? "none"})`);
     if (user.role !== "client") throw new Error("Clients only");
     // server-generated idempotency key (red-team S11: client-supplied keys were
     // unbound; the server always owns the key so replays can't be weaponized)

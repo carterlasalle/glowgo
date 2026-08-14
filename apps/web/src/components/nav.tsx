@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useConvexAuth } from "@convex-dev/auth/react";
+import { useConvexAuth } from "@/components/auth-context";
 import { api } from "@/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { Bell } from "lucide-react";

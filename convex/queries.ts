@@ -251,11 +251,12 @@ export const unreadCount = query({
   handler: async (ctx) => {
     const user = await getUser(ctx);
     if (!user) return 0;
-    return ctx.db
+    const rows = await ctx.db
       .query("notifications")
       .withIndex("by_user_read", (q) => q.eq("userId", user._id))
       .filter((q) => q.eq(q.field("readAt"), undefined))
-      .count();
+      .collect();
+    return rows.length;
   },
 });
 

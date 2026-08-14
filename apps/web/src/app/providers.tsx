@@ -1,9 +1,14 @@
 "use client";
 
 import { ReactNode } from "react";
-import { ConvexAuthProvider } from "@convex-dev/auth/react";
+import { ConvexProvider } from "convex/react";
 import { convex } from "@/lib/convex";
+import { AuthProvider } from "@/components/auth-context";
 
 export function Providers({ children }: { children: ReactNode }) {
-  return <ConvexAuthProvider client={convex}>{children}</ConvexAuthProvider>;
+  return (
+    <ConvexProvider client={convex}>
+      <AuthProvider>{children}</AuthProvider>
+    </ConvexProvider>
+  );
 }

@@ -4,6 +4,20 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
+// inline marker icons (avoids 404s for leaflet's default png assets)
+const iconSvg =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="42" viewBox="0 0 30 42"><path d="M15 0C7 0 1 6 1 14c0 10 14 28 14 28s14-18 14-28C29 6 23 0 15 0z" fill="#e8a33d" stroke="#241a12" stroke-width="1.5"/><circle cx="15" cy="14" r="6" fill="#fbf6ee"/></svg>`,
+  );
+const defaultIcon = L.icon({
+  iconUrl: iconSvg,
+  iconSize: [30, 42],
+  iconAnchor: [15, 42],
+  popupAnchor: [0, -36],
+});
+L.Marker.prototype.options.icon = defaultIcon;
+
 export interface ProviderPin {
   userId: string;
   businessName: string;

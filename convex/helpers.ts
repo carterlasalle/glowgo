@@ -158,6 +158,18 @@ export async function getUser(ctx: any) {
   }
 }
 
+// debug variant for the booking mutation path
+export async function getUserDebug(ctx: any): Promise<{ user: any; subject: string | null }> {
+  const identity = await ctx.auth.getUserIdentity();
+  if (!identity?.subject) return { user: null, subject: null };
+  const userId = identity.subject.split("|")[0];
+  try {
+    return { user: await ctx.db.get(userId), subject: identity.subject };
+  } catch {
+    return { user: null, subject: identity.subject };
+  }
+}
+
 export const requireUser = (ctx: any): Doc<"users"> => {
   const identity = ctx.auth.getUserIdentity?.() ?? ctx.identity;
   if (!identity?.tokenIdentifier) throw new Error("Not authenticated");
