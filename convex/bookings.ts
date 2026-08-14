@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
-import {
+import { getUser,
   now,
   processingFee,
   computeBooking,
@@ -21,12 +21,7 @@ const getBooking = async (db: any, id: Id<"bookings">) => db.get(id);
 export const acceptBooking = mutation({
   args: { bookingId: v.id("bookings") },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-    const provider = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const provider = await getUser(ctx);
     if (!provider || provider.role !== "provider") throw new Error("Providers only");
     const b = await getBooking(ctx.db, args.bookingId);
     if (!b || b.providerId !== provider._id) throw new Error("Not your booking");
@@ -49,12 +44,7 @@ export const acceptBooking = mutation({
 export const declineBooking = mutation({
   args: { bookingId: v.id("bookings") },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-    const provider = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const provider = await getUser(ctx);
     const b = await getBooking(ctx.db, args.bookingId);
     if (!b || b.providerId !== provider._id) throw new Error("Not your booking");
     if (b.status !== "requested") throw new Error("Booking is no longer pending");
@@ -111,12 +101,7 @@ async function refund(ctx: any, bookingId: Id<"bookings">, amount: number, idemK
 export const clientCancelBooking = mutation({
   args: { bookingId: v.id("bookings"), reason: v.string() },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-    const client = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const client = await getUser(ctx);
     const b = await getBooking(ctx.db, args.bookingId);
     if (!b || b.clientId !== client._id) throw new Error("Not your booking");
     if (b.status !== "requested" && b.status !== "confirmed") throw new Error("Cannot cancel this booking");
@@ -161,12 +146,7 @@ export const clientCancelBooking = mutation({
 export const startBooking = mutation({
   args: { bookingId: v.id("bookings") },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-    const provider = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const provider = await getUser(ctx);
     const b = await getBooking(ctx.db, args.bookingId);
     if (!b || b.providerId !== provider._id) throw new Error("Not your booking");
     if (b.status !== "confirmed") throw new Error("Booking must be confirmed first");
@@ -177,12 +157,7 @@ export const startBooking = mutation({
 export const issueConfirmCode = mutation({
   args: { bookingId: v.id("bookings") },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-    const provider = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const provider = await getUser(ctx);
     const b = await getBooking(ctx.db, args.bookingId);
     if (!b || b.providerId !== provider._id) throw new Error("Not your booking");
     if (b.status !== "in_progress") throw new Error("Start the service first");
@@ -197,12 +172,7 @@ export const issueConfirmCode = mutation({
 export const confirmBooking = mutation({
   args: { bookingId: v.id("bookings"), code: v.string(), tipCents: v.number() },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-    const client = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const client = await getUser(ctx);
     const b = await getBooking(ctx.db, args.bookingId);
     if (!b || b.clientId !== client._id) throw new Error("Not your booking");
     if (b.status !== "in_progress" || !b.confirmCode) throw new Error("No confirmation pending");
@@ -357,12 +327,7 @@ async function rewardReferralIfFirst(ctx: any, clientId: Id<"users">) {
 export const markNoShow = mutation({
   args: { bookingId: v.id("bookings"), evidence: v.string() },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-    const provider = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const provider = await getUser(ctx);
     const b = await getBooking(ctx.db, args.bookingId);
     if (!b || b.providerId !== provider._id) throw new Error("Not your booking");
     if (b.status !== "in_progress") throw new Error("Start the service first (arrival evidence)");

@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
-import { haversineKm, now, hourMs } from "./helpers";
+import { getUser, haversineKm, now, hourMs } from "./helpers";
 import { openWindows, providerLocalDay, slotsFor, ExistingBooking } from "./availability";
 
 // ─── search providers near a location ───
@@ -174,12 +174,7 @@ export const providerDetail = query({
 export const myBookings = query({
   args: { asProvider: v.boolean() },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) return [];
-    const user = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const user = await getUser(ctx);
     if (!user) return [];
     const bs = args.asProvider
       ? await ctx.db.query("bookings").withIndex("by_provider_time", (q) => q.eq("providerId", user._id)).order("desc").take(200)
@@ -200,12 +195,7 @@ export const myBookings = query({
 export const bookingDetail = query({
   args: { bookingId: v.id("bookings") },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-    const user = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const user = await getUser(ctx);
     const b = await ctx.db.get(args.bookingId);
     if (!b) return null;
     if (user.role !== "admin" && b.clientId !== user._id && b.providerId !== user._id) throw new Error("Forbidden");
@@ -246,12 +236,7 @@ export const bookingDetail = query({
 export const myNotifications = query({
   args: {},
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) return [];
-    const user = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const user = await getUser(ctx);
     if (!user) return [];
     return ctx.db
       .query("notifications")
@@ -264,12 +249,7 @@ export const myNotifications = query({
 export const unreadCount = query({
   args: {},
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) return 0;
-    const user = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const user = await getUser(ctx);
     if (!user) return 0;
     return ctx.db
       .query("notifications")
@@ -284,12 +264,7 @@ export const unreadCount = query({
 export const providerHome = query({
   args: {},
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-    const user = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const user = await getUser(ctx);
     const pp = await ctx.db.query("providerProfiles").withIndex("by_user", (q) => q.eq("userId", user._id)).first();
     const bookings = await ctx.db
       .query("bookings")
@@ -310,12 +285,7 @@ export const providerHome = query({
 export const providerEarnings = query({
   args: {},
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-    const user = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const user = await getUser(ctx);
     const wallet = await ctx.db.query("providerWallets").withIndex("by_provider", (q) => q.eq("providerId", user._id)).first();
     const ledger = await ctx.db
       .query("ledgerEntries")

@@ -125,6 +125,7 @@ export default defineSchema({
 
   bookings: defineTable({
     ref: v.string(),
+    idemKey: v.optional(v.string()),
     clientId: v.id("users"),
     providerId: v.id("users"),
     serviceId: v.id("services"),

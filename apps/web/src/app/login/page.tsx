@@ -1,20 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useAuthActions } from "@convex-dev/auth/react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import { useConvexAuth } from "@convex-dev/auth/react";
 import { useToast } from "@/components/toast";
+import { authSignIn, PENDING_AUTH } from "@/lib/auth";
 import { motion } from "motion/react";
 
 export default function LoginPage() {
-  const { signIn } = useAuthActions();
   const ensureUser = useMutation(api.users.ensureUser);
+  const { isAuthenticated, isLoading } = useConvexAuth();
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+
+  // resume after the auth-reload: complete onboarding + redirect
+  useEffect(() => {
+    const pending = sessionStorage.getItem(PENDING_AUTH);
+    if (!pending || isLoading || !isAuthenticated) return;
+    sessionStorage.removeItem(PENDING_AUTH);
+    (async () => {
+      try {
+        await ensureUser({ name: "", role: "client", ageConfirmed: true });
+        toast("Welcome back!");
+        router.push("/");
+        router.refresh();
+      } catch (err: any) {
+        toast(err?.message ?? "Sign-in failed");
+      }
+    })();
+  }, [ensureUser, isAuthenticated, isLoading, router, toast]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -23,12 +41,7 @@ export default function LoginPage() {
     const email = String(fd.get("email") ?? "");
     const password = String(fd.get("password") ?? "");
     try {
-      await signIn("password", { flow: "signIn", email, password });
-      await new Promise((r) => setTimeout(r, 250));
-      await ensureUser({ name: "", role: "client", ageConfirmed: true });
-      toast("Welcome back!");
-      router.push("/");
-      router.refresh();
+      await authSignIn("signIn", { email, password });
     } catch (err: any) {
       toast(err?.message ?? "Invalid email or password");
       setBusy(false);

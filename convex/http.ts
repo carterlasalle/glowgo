@@ -56,24 +56,34 @@ http.route({
 });
 
 // geocode proxy (Nominatim is CORS-blocked from browsers; free + keyless)
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
 http.route({
   path: "/geocode",
   method: "GET",
   handler: httpAction(async (ctx, request) => {
     const url = new URL(request.url);
     const q = url.searchParams.get("q") ?? "";
-    if (!q) return new Response("missing q", { status: 400 });
+    if (!q) return new Response("missing q", { status: 400, headers: corsHeaders });
     const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1`, {
       headers: { "User-Agent": "GlowGo/1.0 (ops@glowgo.app)", "Accept-Language": "en" },
     });
-    if (!res.ok) return new Response("geocode failed", { status: 502 });
+    if (!res.ok) return new Response("geocode failed", { status: 502, headers: corsHeaders });
     const data: any[] = await res.json();
-    if (data.length === 0) return new Response(JSON.stringify({ error: "not found" }), { status: 404 });
+    if (data.length === 0) return new Response(JSON.stringify({ error: "not found" }), { status: 404, headers: corsHeaders });
     return new Response(
       JSON.stringify({ lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon), display: data[0].display_name }),
-      { headers: { "Content-Type": "application/json" } },
+      { headers: { "Content-Type": "application/json", ...corsHeaders } },
     );
   }),
+});
+http.route({
+  path: "/geocode",
+  method: "OPTIONS",
+  handler: httpAction(async () => new Response(null, { status: 204, headers: corsHeaders })),
 });
 
 export default http;

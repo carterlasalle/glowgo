@@ -1,14 +1,9 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server";
-import { now, fmtMoney } from "./helpers";
+import { getUser, now, fmtMoney } from "./helpers";
 
 const adminOnly = async (ctx: any) => {
-  const identity = await ctx.auth.getUserIdentity();
-  if (!identity?.email) throw new Error("Not authenticated");
-  const user = await ctx.db
-    .query("users")
-    .filter((q) => q.eq(q.field("email"), identity.email.toLowerCase()))
-    .first();
+  const user = await getUser(ctx);
   if (!user || user.role !== "admin") throw new Error("Forbidden");
   return user;
 };

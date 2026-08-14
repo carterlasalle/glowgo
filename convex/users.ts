@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { now } from "./helpers";
+import { now, getUser } from "./helpers";
 
 // Links the Convex Auth identity to our users table and provisions role
 // profiles. Called after sign-in/sign-up. Role is client|provider from the
@@ -14,30 +14,37 @@ export const ensureUser = mutation({
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity?.email) throw new Error("Not authenticated");
-    const email = identity.email.toLowerCase();
+    if (!identity?.subject) throw new Error("Not authenticated");
+    const userId = identity.subject.split("|")[0];
 
-    let user = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), email))
-      .first();
+    // the auth flow created the user doc (via the Password profile callback);
+    // resolve it by subject — fall back to email lookup for safety
+    let user = await ctx.db.get(userId as any).catch(() => null);
+    if (!user?.email) {
+      user =
+        (await ctx.db
+          .query("users")
+          .filter((q) => q.eq(q.field("email"), identity.email?.toLowerCase()))
+          .first()) ?? null;
+    }
+    if (!user) throw new Error("User not found");
 
     const adminEmail = process.env.GLOWGO_ADMIN_EMAIL?.toLowerCase();
-    const role: "client" | "provider" | "admin" = adminEmail === email ? "admin" : (user?.role ?? args.role);
+    if (adminEmail === user.email?.toLowerCase() && user.role !== "admin") {
+      await ctx.db.patch(user._id, { role: "admin" });
+      user = await ctx.db.get(user._id);
+    }
 
-    if (!user) {
-      const userId = await ctx.db.insert("users", {
-        name: args.name || identity.name || email.split("@")[0],
-        email,
-        phone: "",
-        role,
-        status: "active",
-        ageConfirmed: args.ageConfirmed,
-      });
-      user = await ctx.db.get(userId);
-      if (role === "client") {
+    // provision role profile rows if missing
+    const role: "client" | "provider" | "admin" = user.role ?? args.role;
+    if (role === "client") {
+      const cp = await ctx.db
+        .query("clientProfiles")
+        .withIndex("by_user", (q) => q.eq("userId", user._id))
+        .first();
+      if (!cp) {
         await ctx.db.insert("clientProfiles", {
-          userId: userId as any,
+          userId: user._id,
           skinTone: "3",
           glowLevel: "natural",
           sensitivities: "",
@@ -51,20 +58,26 @@ export const ensureUser = mutation({
             .query("clientProfiles")
             .withIndex("by_referral", (q) => q.eq("referralCode", args.referralCode!.toUpperCase()))
             .first();
-          if (referrer && referrer.userId !== userId) {
-            await ctx.db.patch(userId as any, { referredBy: args.referralCode!.toUpperCase() });
+          if (referrer && referrer.userId !== user._id) {
+            await ctx.db.patch(user._id, { referredBy: args.referralCode!.toUpperCase() });
             await ctx.db.insert("referrals", {
               code: args.referralCode!.toUpperCase(),
               referrerId: referrer.userId,
-              referredUserId: userId as any,
+              referredUserId: user._id,
               status: "pending",
               createdAt: now(),
             });
           }
         }
-      } else {
+      }
+    } else if (role === "provider") {
+      const pp = await ctx.db
+        .query("providerProfiles")
+        .withIndex("by_user", (q) => q.eq("userId", user._id))
+        .first();
+      if (!pp) {
         await ctx.db.insert("providerProfiles", {
-          userId: userId as any,
+          userId: user._id,
           businessName: "",
           tagline: "",
           bio: "",
@@ -98,24 +111,15 @@ export const ensureUser = mutation({
           declineCount: 0,
         });
       }
-    } else if (user && adminEmail === email && user.role !== "admin") {
-      // promote admin (env-gated) even if the auth profile didn't set it
-      await ctx.db.patch(user._id, { role: "admin" });
-      user = await ctx.db.get(user._id);
     }
-    return { userId: user!._id, role: user!.role };
+    return { userId: user._id, role: user.role ?? role };
   },
 });
 
 export const me = query({
   args: {},
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity?.email) return null;
-    const user = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email.toLowerCase()))
-      .first();
+    const user = await getUser(ctx);
     if (!user) return null;
     const cp =
       user.role === "client"
@@ -132,12 +136,7 @@ export const me = query({
 export const isAdmin = query({
   args: {},
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity?.email) return false;
-    const user = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email.toLowerCase()))
-      .first();
+    const user = await getUser(ctx);
     return user?.role === "admin";
   },
 });

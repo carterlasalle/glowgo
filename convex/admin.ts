@@ -1,15 +1,10 @@
 import { v } from "convex/values";
 import { mutation } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
-import { now, audit, notify, fmtMoney } from "./helpers";
+import { getUser, now, audit, notify, fmtMoney } from "./helpers";
 
 const me = async (ctx: any, roles: string[]) => {
-  const identity = await ctx.auth.getUserIdentity();
-  if (!identity) throw new Error("Not authenticated");
-  const user = await ctx.db
-    .query("users")
-    .filter((q) => q.eq(q.field("email"), identity.email))
-    .first();
+  const user = await getUser(ctx);
   if (!user || !roles.includes(user.role)) throw new Error("Forbidden");
   return user;
 };
@@ -19,12 +14,7 @@ const me = async (ctx: any, roles: string[]) => {
 export const requireAdminReauth = mutation({
   args: { adminPassword: v.string() },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-    const user = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const user = await getUser(ctx);
     if (!user || user.role !== "admin") throw new Error("Forbidden");
     // Convex Auth stores a token; we compare against the admin's stored password
     // via the password provider's hash stored on the user doc.

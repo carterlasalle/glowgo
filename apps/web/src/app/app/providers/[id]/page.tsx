@@ -70,7 +70,7 @@ export default function ProviderDetailPage() {
   const deposit = Math.round((total * 30) / 100);
 
   async function geocode(q: string) {
-    const res = await fetch(`http://127.0.0.1:3210/geocode?q=${encodeURIComponent(q)}`);
+    const res = await fetch(`http://127.0.0.1:3211/geocode?q=${encodeURIComponent(q)}`);
     if (!res.ok) throw new Error("Address not found");
     return res.json();
   }

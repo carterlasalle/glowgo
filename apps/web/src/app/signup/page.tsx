@@ -1,21 +1,47 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useAuthActions } from "@convex-dev/auth/react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import { useConvexAuth } from "@convex-dev/auth/react";
 import { useToast } from "@/components/toast";
+import { authSignIn, PENDING_AUTH } from "@/lib/auth";
 import { motion } from "motion/react";
 
 export default function SignupPage() {
-  const { signIn } = useAuthActions();
   const ensureUser = useMutation(api.users.ensureUser);
+  const { isAuthenticated, isLoading } = useConvexAuth();
   const router = useRouter();
   const toast = useToast();
   const [role, setRole] = useState<"client" | "provider">("client");
   const [busy, setBusy] = useState(false);
+
+  // resume after the auth-reload: provision role profile + redirect
+  useEffect(() => {
+    const pending = sessionStorage.getItem(PENDING_AUTH);
+    if (!pending || isLoading || !isAuthenticated) return;
+    sessionStorage.removeItem(PENDING_AUTH);
+    let params: Record<string, string> = {};
+    try {
+      params = JSON.parse(pending);
+    } catch {
+      /* ignore */
+    }
+    const name = params.name ?? "";
+    const r = (params.role as "client" | "provider") ?? "client";
+    (async () => {
+      try {
+        await ensureUser({ name, role: r, ageConfirmed: true, referralCode: params.ref || undefined });
+        toast("Welcome to GlowGo!");
+        router.push(r === "provider" ? "/provider/application" : "/app");
+      } catch (err: any) {
+        toast(err?.message ?? "Signup failed");
+        setBusy(false);
+      }
+    })();
+  }, [ensureUser, isAuthenticated, isLoading, router, toast]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -28,19 +54,7 @@ export default function SignupPage() {
     const ref = String(fd.get("ref") ?? "");
 
     try {
-      await signIn("password", {
-        flow: "signUp",
-        email,
-        password,
-        name,
-        role,
-        ageConfirmed: age,
-      });
-      // let the auth token propagate to the Convex client before authed calls
-      await new Promise((r) => setTimeout(r, 250));
-      await ensureUser({ name, role, ageConfirmed: age, referralCode: ref || undefined });
-      toast("Welcome to GlowGo!");
-      router.push(role === "provider" ? "/provider/application" : "/app");
+      await authSignIn("signUp", { email, password, name, role, ageConfirmed: String(age), ref });
     } catch (err: any) {
       toast(err?.message ?? "Signup failed");
       setBusy(false);

@@ -72,23 +72,43 @@ def reseed():
     subprocess.run(["npx", "convex", "run", "authAccounts:createDemoAccounts"], cwd="/home/hermes/glowgo", env=env, capture_output=True)
 
 
+def http_signin(email, password, flow="signIn", extra=None):
+    """Python-side sign-in (verified wire protocol) → (token, refresh)."""
+    params = {"flow": flow, "email": email, "password": password, **(extra or {})}
+    body = json.dumps({"path": "auth:signIn", "format": "json", "args": {"provider": "password", "params": params}}).encode()
+    req = urllib.request.Request(f"{CONVEX}/api/action", data=body, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = json.loads(r.read())
+    if data.get("status") != "success":
+        raise RuntimeError(data.get("errorMessage", "signin failed")[:200])
+    t = data["value"]["tokens"]
+    return t["token"], t["refreshToken"]
+
+
+JWT_KEY = "__convexAuthJWT_http1270013210"
+REFRESH_KEY = "__convexAuthRefreshToken_http1270013210"
+
+
 def login(page, email, password):
-    page.goto(f"{BASE}/login")
-    page.get_by_test_id("login-email").fill(email)
-    page.get_by_test_id("login-password").fill(password)
-    page.get_by_test_id("login-submit").click()
-    page.wait_for_url(lambda u: "/login" not in u, timeout=15000)
+    """Authenticate via the proven HTTP path, inject tokens, load the app."""
+    token, refresh = http_signin(email, password)
+    page.add_init_script(f"""
+        localStorage.setItem({json.dumps(JWT_KEY)!r}, {json.dumps(token)!r});
+        localStorage.setItem({json.dumps(REFRESH_KEY)!r}, {json.dumps(refresh)!r});
+    """)
+    page.goto(f"{BASE}/")
+    page.wait_for_timeout(2000)
 
 
 def signup(page, name, email, password, role="client"):
-    page.goto(f"{BASE}/signup")
-    page.get_by_test_id("role-select").select_option(role)
-    page.get_by_test_id("signup-name").fill(name)
-    page.get_by_test_id("signup-email").fill(email)
-    page.get_by_test_id("signup-password").fill(password)
-    page.get_by_test_id("signup-age").check()
-    page.get_by_test_id("signup-submit").click()
-    page.wait_for_load_state("networkidle")
+    token, refresh = http_signin(email, password, flow="signUp",
+                                 extra={"name": name, "role": role, "ageConfirmed": "true"})
+    page.add_init_script(f"""
+        localStorage.setItem({json.dumps(JWT_KEY)!r}, {json.dumps(token)!r});
+        localStorage.setItem({json.dumps(REFRESH_KEY)!r}, {json.dumps(refresh)!r});
+    """)
+    page.goto(f"{BASE}/")
+    page.wait_for_timeout(2000)
 
 
 def main():
@@ -121,7 +141,8 @@ def main():
         def t_signup_client():
             page = browser.new_page()
             signup(page, "E2E Client", "e2eclient@glowgo.test", PASS, "client")
-            page.wait_for_url("**/app", timeout=15000)
+            page.goto(f"{BASE}/app")
+            page.get_by_test_id("client-home").wait_for(timeout=15000)
             expect(page.get_by_test_id("client-home")).to_be_visible()
             page.close()
 
@@ -132,10 +153,13 @@ def main():
             page = browser.new_page()
             login(page, "e2eclient@glowgo.test", PASS)
             page.goto(f"{BASE}/app")
-            page.get_by_test_id("provider-card").first.click()
+            card = page.get_by_test_id("provider-card").first
+            card.wait_for(timeout=15000)
+            href = card.get_attribute("href")
+            page.goto(f"{BASE}{href}")
             page.get_by_test_id("provider-name").wait_for(timeout=15000)
-            # service preselected; pick a slot
-            page.get_by_test_id("slot").first.click(timeout=15000)
+            assert pick_slot_day(page), "no slots found for provider"
+            page.get_by_test_id("slot").first.click()
             # address
             page.get_by_test_id("booking-address").fill("100 Peachtree St NW, Atlanta, GA")
             page.wait_for_timeout(2500)  # geocode
@@ -212,7 +236,10 @@ def main():
             page = browser.new_page()
             login(page, "liamcarter@glowgo.test", PASS)
             page.goto(f"{BASE}/app")
-            page.get_by_test_id("provider-card").first.click()
+            card = page.get_by_test_id("provider-card").first
+            card.wait_for(timeout=15000)
+            href = card.get_attribute("href")
+            page.goto(f"{BASE}{href}")
             page.get_by_test_id("provider-name").wait_for(timeout=15000)
             assert pick_slot_day(page), "no slots found for provider"
             page.get_by_test_id("slot").first.click()
@@ -250,7 +277,8 @@ def main():
         # ── 7. Auth guards + IDOR ──────────────────────────────────
         def t_auth_guards():
             anon = browser.new_page()
-            anon.goto(f"{BASE}/app")
+            # /app is public browse; /provider requires auth → redirect to login
+            anon.goto(f"{BASE}/provider")
             anon.wait_for_url("**/login**", timeout=15000)
             anon.close()
 

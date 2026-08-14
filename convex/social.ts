@@ -1,15 +1,10 @@
 import { v } from "convex/values";
 import { mutation } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
-import { now, notify } from "./helpers";
+import { getUser, now, notify } from "./helpers";
 
 const me = async (ctx: any, roles: string[]) => {
-  const identity = await ctx.auth.getUserIdentity();
-  if (!identity) throw new Error("Not authenticated");
-  const user = await ctx.db
-    .query("users")
-    .filter((q) => q.eq(q.field("email"), identity.email))
-    .first();
+  const user = await getUser(ctx);
   if (!user || !roles.includes(user.role)) throw new Error("Forbidden");
   return user;
 };
@@ -80,12 +75,7 @@ export const replyToReview = mutation({
 export const sendMessage = mutation({
   args: { bookingId: v.id("bookings"), body: v.string() },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-    const sender = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const sender = await getUser(ctx);
     const b = await ctx.db.get(args.bookingId);
     if (!b || (b.clientId !== sender._id && b.providerId !== sender._id)) throw new Error("Not part of this booking");
     if (b.status === "cancelled" || b.status === "refunded") throw new Error("Booking closed");
@@ -134,12 +124,7 @@ export const createReport = mutation({
     bookingId: v.optional(v.id("bookings")),
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-    const user = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const user = await getUser(ctx);
     if (!args.reason.trim()) throw new Error("Reason required");
     await ctx.db.insert("reports", {
       reporterId: user._id,
@@ -160,12 +145,7 @@ export const createReport = mutation({
 export const markNotificationsRead = mutation({
   args: {},
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) return;
-    const user = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const user = await getUser(ctx);
     if (!user) return;
     const unread = await ctx.db
       .query("notifications")
@@ -190,12 +170,7 @@ export const updateClientProfile = mutation({
     defaultLng: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-    const user = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const user = await getUser(ctx);
     if (!user) throw new Error("Not found");
     if (args.name.trim()) await ctx.db.patch(user._id, { name: args.name.trim(), phone: args.phone });
     const cp = await ctx.db.query("clientProfiles").withIndex("by_user", (q) => q.eq("userId", user._id)).first();

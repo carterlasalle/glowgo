@@ -15,6 +15,7 @@ import type * as authAccounts from "../authAccounts.js";
 import type * as availability from "../availability.js";
 import type * as bookings from "../bookings.js";
 import type * as crons from "../crons.js";
+import type * as debug from "../debug.js";
 import type * as helpers from "../helpers.js";
 import type * as http from "../http.js";
 import type * as payments from "../payments.js";
@@ -39,6 +40,7 @@ declare const fullApi: ApiFromModules<{
   availability: typeof availability;
   bookings: typeof bookings;
   crons: typeof crons;
+  debug: typeof debug;
   helpers: typeof helpers;
   http: typeof http;
   payments: typeof payments;

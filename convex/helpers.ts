@@ -143,6 +143,21 @@ export const getSetting = async (db: any, key: string, def: number): Promise<num
   return s ? parseInt(s.value, 10) : def;
 };
 
+// ─── auth user resolution ───
+// @convex-dev/auth JWTs carry `sub` = "<userId>|<sessionId>" — the fastest,
+// most reliable identity path (email claims aren't in the token).
+export async function getUser(ctx: any) {
+  const identity = await ctx.auth.getUserIdentity();
+  if (!identity?.subject) return null;
+  const userId = identity.subject.split("|")[0];
+  if (!userId) return null;
+  try {
+    return await ctx.db.get(userId);
+  } catch {
+    return null;
+  }
+}
+
 export const requireUser = (ctx: any): Doc<"users"> => {
   const identity = ctx.auth.getUserIdentity?.() ?? ctx.identity;
   if (!identity?.tokenIdentifier) throw new Error("Not authenticated");

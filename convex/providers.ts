@@ -1,15 +1,10 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
-import { now, audit, notify } from "./helpers";
+import { getUser, now, audit, notify } from "./helpers";
 
 const me = async (ctx: any, roles: string[]) => {
-  const identity = await ctx.auth.getUserIdentity();
-  if (!identity) throw new Error("Not authenticated");
-  const user = await ctx.db
-    .query("users")
-    .filter((q) => q.eq(q.field("email"), identity.email))
-    .first();
+  const user = await getUser(ctx);
   if (!user || !roles.includes(user.role)) throw new Error("Forbidden");
   return user;
 };

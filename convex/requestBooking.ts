@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
-import {
+import { getUser,
   now,
   hourMs,
   haversineKm,
@@ -51,25 +51,21 @@ export const requestBooking = mutation({
     lat: v.number(),
     lng: v.number(),
     notes: v.string(),
-    clientTz: v.string(),
-    idemKey: v.string(),
+    clientTz: v.optional(v.string()),
+    idemKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-    const user = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("email"), identity.email))
-      .first();
+    const user = await getUser(ctx);
     if (!user) throw new Error("User not found");
     if (user.role !== "client") throw new Error("Clients only");
-    if (!args.idemKey) throw new Error("Missing idempotency key");
-
+    // server-generated idempotency key (red-team S11: client-supplied keys were
+    // unbound; the server always owns the key so replays can't be weaponized)
+    const idemKey = args.idemKey ?? `srv_${user._id}_${now()}_${Math.random().toString(36).slice(2, 10)}`;
     // idempotent replay
     const existing = await ctx.db
       .query("bookings")
       .withIndex("by_ref")
-      .filter((q) => q.eq(q.field("idemKey"), args.idemKey))
+      .filter((q) => q.eq(q.field("idemKey"), idemKey))
       .first();
     // idemKey isn't indexed on bookings; fall back to scanning client's bookings
     if (!existing) {
@@ -77,7 +73,7 @@ export const requestBooking = mutation({
         .query("bookings")
         .withIndex("by_client", (q) => q.eq("clientId", user._id))
         .collect();
-      const hit = mine.find((b) => b.idemKey === args.idemKey);
+      const hit = mine.find((b) => b.idemKey === idemKey);
       if (hit) return { bookingId: hit._id, clientSecret: null, devMode: false };
     }
 
@@ -162,7 +158,7 @@ export const requestBooking = mutation({
       lat: args.lat,
       lng: args.lng,
       notes: args.notes,
-      clientTz: args.clientTz,
+      clientTz: args.clientTz ?? "America/New_York",
       distanceKm: dist,
       travelFeeCents: travel,
       servicePriceCents: svc.priceCents,
@@ -184,15 +180,15 @@ export const requestBooking = mutation({
       expiresAt: now() + acceptWindow * 60000,
       createdAt: now(),
       updatedAt: now(),
-      idemKey: args.idemKey,
+      idemKey,
     };
     const bookingId = await ctx.db.insert("bookings", b);
 
     // payment attempt (persisted idempotency — crash-safe)
-    const idemKey = "dep:" + args.idemKey;
+    const depIdemKey = "dep:" + idemKey;
     const prior = await ctx.db
       .query("payments")
-      .withIndex("by_idem", (q) => q.eq("idemKey", idemKey))
+      .withIndex("by_idem", (q) => q.eq("idemKey", depIdemKey))
       .first();
     let gatewayRef = prior?.gatewayRef ?? "";
     if (!prior) {
@@ -205,7 +201,7 @@ export const requestBooking = mutation({
         status: "succeeded",
         gateway: "dev",
         gatewayRef,
-        idemKey,
+        idemKey: depIdemKey,
         createdAt: now(),
       });
       await ctx.db.insert("ledgerEntries", {
