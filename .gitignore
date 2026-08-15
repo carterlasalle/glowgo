@@ -1,0 +1,42 @@
+# deps
+node_modules/
+**/node_modules/
+
+# builds
+.next/
+**/.next/
+out/
+dist/
+build/
+.astro/
+**/.astro/
+apps/web/.next/
+
+# env + secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# convex local backend
+.convex-local/
+convex_local_backend.sqlite3*
+data/
+
+# flutter/dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/ios/
+build/android/
+*.g.dart
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# misc
+.DS_Store
+*.log

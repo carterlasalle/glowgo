@@ -12,7 +12,8 @@
   "scripts": {
     "dev:web": "npm run dev -w apps/web",
     "dev:convex": "npx convex dev --local",
-    "deploy:convex": "npx convex deploy"
+    "deploy:convex": "npx convex deploy",
+    "build:web": "npm run build -w apps/web"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
