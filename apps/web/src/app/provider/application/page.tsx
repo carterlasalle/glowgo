@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useMutation } from "@/lib/use-http-mutation";
 import { api } from "@/convex/_generated/api";
 import { Card } from "@/components/ui";
 import { useToast } from "@/components/toast";
@@ -25,7 +26,7 @@ export default function ApplicationPage() {
   const router = useRouter();
   const toast = useToast();
   const me = useQuery(api.users.me);
-  const submit = useMutation(api.providers.submitApplication);
+  const submit = useMutation("providers:submitApplication");
 
   const pp = me?.providerProfile ?? null;
   const status = pp?.status ?? null;

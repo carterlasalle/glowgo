@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useMutation } from "convex/react";
+import { useMutation } from "@/lib/use-http-mutation";
 import { api } from "@/convex/_generated/api";
 import { useConvexAuth } from "@/components/auth-context";
 import { useToast } from "@/components/toast";
@@ -11,7 +11,7 @@ import { authSignIn, PENDING_AUTH } from "@/lib/auth";
 import { motion } from "motion/react";
 
 export default function SignupPage() {
-  const ensureUser = useMutation(api.users.ensureUser);
+  const ensureUser = useMutation("users:ensureUser");
   const { isAuthenticated, isLoading } = useConvexAuth();
   const router = useRouter();
   const toast = useToast();

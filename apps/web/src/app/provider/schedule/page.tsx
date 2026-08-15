@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useMutation } from "@/lib/use-http-mutation";
 import { api } from "@/convex/_generated/api";
 import { Card } from "@/components/ui";
 import { useToast } from "@/components/toast";
@@ -31,9 +32,9 @@ export default function SchedulePage() {
   const router = useRouter();
   const toast = useToast();
   const me = useQuery(api.users.me);
-  const setWeeklyRule = useMutation(api.providers.setWeeklyRule);
-  const removeWeeklyRule = useMutation(api.providers.removeWeeklyRule);
-  const setOverride = useMutation(api.providers.setOverride);
+  const setWeeklyRule = useMutation("providers:setWeeklyRule");
+  const removeWeeklyRule = useMutation("providers:removeWeeklyRule");
+  const setOverride = useMutation("providers:setOverride");
 
   const [days, setDays] = useState<DayState[]>(defaultDays);
   const [saving, setSaving] = useState(false);

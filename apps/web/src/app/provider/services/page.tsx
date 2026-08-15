@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useMutation } from "@/lib/use-http-mutation";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Card, fmtMoney } from "@/components/ui";
@@ -28,10 +29,10 @@ export default function ServicesPage() {
   const me = useQuery(api.users.me);
   const detail = useQuery(api.queries.providerDetail, { userId: me?._id ?? ("" as any) });
 
-  const upsertService = useMutation(api.providers.upsertService);
-  const toggleService = useMutation(api.providers.toggleService);
-  const upsertAddon = useMutation(api.providers.upsertAddon);
-  const toggleAddon = useMutation(api.providers.toggleAddon);
+  const upsertService = useMutation("providers:upsertService");
+  const toggleService = useMutation("providers:toggleService");
+  const upsertAddon = useMutation("providers:upsertAddon");
+  const toggleAddon = useMutation("providers:toggleAddon");
 
   const [pausedSvcs, setPausedSvcs] = useState<SvcRow[]>([]);
   const [pausedAddons, setPausedAddons] = useState<AddonRow[]>([]);

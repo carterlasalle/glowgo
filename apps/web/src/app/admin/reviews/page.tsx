@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useMutation } from "@/lib/use-http-mutation";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Stars } from "@/components/ui";
@@ -13,7 +14,7 @@ const TABS = ["all", "visible", "hidden"] as const;
 export default function AdminReviewsPage() {
   const [status, setStatus] = useState<(typeof TABS)[number]>("all");
   const reviews = useQuery(api.adminQueries.adminReviews, { status });
-  const moderate = useMutation(api.admin.moderateReview);
+  const moderate = useMutation("admin:moderateReview");
   const toast = useToast();
   const [busyId, setBusyId] = useState<Id<"reviews"> | null>(null);
 

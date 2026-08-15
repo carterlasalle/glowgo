@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useMutation } from "@/lib/use-http-mutation";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Card, StatusPill, Stars, fmtMoney, fmtTime, fmtTimeShort } from "@/components/ui";
@@ -17,13 +18,13 @@ export default function ProviderBookingDetailPage() {
   const toast = useToast();
 
   const data = useQuery(api.queries.bookingDetail, { bookingId });
-  const acceptBooking = useMutation(api.bookings.acceptBooking);
-  const declineBooking = useMutation(api.bookings.declineBooking);
-  const startBooking = useMutation(api.bookings.startBooking);
-  const issueConfirmCode = useMutation(api.bookings.issueConfirmCode);
-  const markNoShow = useMutation(api.bookings.markNoShow);
-  const replyToReview = useMutation(api.social.replyToReview);
-  const sendMessage = useMutation(api.social.sendMessage);
+  const acceptBooking = useMutation("bookings:acceptBooking");
+  const declineBooking = useMutation("bookings:declineBooking");
+  const startBooking = useMutation("bookings:startBooking");
+  const issueConfirmCode = useMutation("bookings:issueConfirmCode");
+  const markNoShow = useMutation("bookings:markNoShow");
+  const replyToReview = useMutation("social:replyToReview");
+  const sendMessage = useMutation("social:sendMessage");
 
   const [freshCode, setFreshCode] = useState<string | null>(null);
   const [evidence, setEvidence] = useState("");
@@ -50,7 +51,7 @@ export default function ProviderBookingDetailPage() {
         <Link href="/provider/bookings" className="btn btn-ghost btn-sm">
           ← Bookings
         </Link>
-        <StatusPill status={b.status} />
+        <StatusPill status={b.status} data-testid="booking-status" />
         <span className="ml-auto text-xs text-ink-faint">{b.ref}</span>
       </div>
 

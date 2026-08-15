@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useMutation } from "@/lib/use-http-mutation";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { fmtMoney, fmtTime, fmtTimeShort } from "@/components/ui";
@@ -31,8 +32,8 @@ export default function AdminDisputeDetailPage() {
   const toast = useToast();
 
   const data = useQuery(api.adminQueries.adminDisputeDetail, { disputeId });
-  const reauth = useMutation(api.admin.requireAdminReauth);
-  const resolve = useMutation(api.admin.resolveDispute);
+  const reauth = useMutation("admin:requireAdminReauth");
+  const resolve = useMutation("admin:resolveDispute");
 
   const [resolution, setResolution] = useState<(typeof RESOLUTIONS)[number]["value"]>("full_refund");
   const [refund, setRefund] = useState("0");

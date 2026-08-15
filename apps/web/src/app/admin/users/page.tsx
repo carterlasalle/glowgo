@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useMutation } from "@/lib/use-http-mutation";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { StatusPill } from "@/components/ui";
@@ -21,7 +22,7 @@ export default function AdminUsersPage() {
   const [query, setQuery] = useState("");
   const [submitted, setSubmitted] = useState("");
   const users = useQuery(api.adminQueries.adminUsers, { q: submitted });
-  const setUserStatus = useMutation(api.admin.setUserStatus);
+  const setUserStatus = useMutation("admin:setUserStatus");
   const toast = useToast();
   const [busyId, setBusyId] = useState<string | null>(null);
 

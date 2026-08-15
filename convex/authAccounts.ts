@@ -24,6 +24,7 @@ export const createDemoAccounts = action({
       accounts.push({ email: `${first}${last}@glowgo.test`, password: PASSWORD, name, role: "client" });
     });
     accounts.push({ email: "admin@glowgo.app", password: "Admin!23456", name: "GlowGo Ops", role: "admin" });
+    accounts.push({ email: "newprovider@glowgo.test", password: PASSWORD, name: "Kendra Lewis", role: "provider" });
 
     let created = 0;
     const errors: string[] = [];

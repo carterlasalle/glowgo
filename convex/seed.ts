@@ -16,8 +16,8 @@ export const seed = mutation({
       const rows = await (ctx.db.query(t as any) as any).collect();
       for (const r of rows) await ctx.db.delete(r._id);
     }
-    const existingUsers = await ctx.db.query("users").filter((q) => q.neq(q.field("role"), "admin")).collect();
-    for (const u of existingUsers) await ctx.db.delete(u._id);
+    // NOTE: users are NOT wiped here — authAccounts:createDemoAccounts owns the
+    // demo user docs (run it FIRST); the seed links profiles/bookings to them.
 
     const ATL = [
       [33.749, -84.388], [33.7705, -84.3867], [33.7866, -84.3839], [33.7965, -84.3937],
@@ -54,12 +54,17 @@ export const seed = mutation({
 
     const providerUsers: any[] = [];
     const providers: any[] = [];
+    // demo users are created by authAccounts:createDemoAccounts (which must run
+    // FIRST) — the seed links profiles/bookings to those user docs so logins and
+    // records reference the SAME user.
+    const userByEmail = async (email: string) => {
+      const u = await ctx.db.query("users").filter((q) => q.eq(q.field("email"), email)).first();
+      if (!u) throw new Error("seed: missing user " + email + " — run authAccounts:createDemoAccounts first");
+      return u;
+    };
     for (let i = 0; i < providerSeed.length; i++) {
       const p = providerSeed[i];
-      const uid = await ctx.db.insert("users", {
-        name: p.name, email: `provider${i + 1}@glowgo.test`, phone: `404-555-${1000 + i}`,
-        role: "provider", status: "active", ageConfirmed: true,
-      });
+      const uid = (await userByEmail(`provider${i + 1}@glowgo.test`))._id;
       const [lat, lng] = ATL[i % ATL.length];
       const ppid = await ctx.db.insert("providerProfiles", {
         userId: uid, businessName: p.biz, tagline: p.tagline, bio: "Professional sunless tanning at your door.",
@@ -91,16 +96,10 @@ export const seed = mutation({
     }
 
     // admin user row (auth account created in authAccounts action)
-    await ctx.db.insert("users", {
-      name: "GlowGo Ops", email: "admin@glowgo.app", phone: "",
-      role: "admin", status: "active", ageConfirmed: true,
-    });
+    await userByEmail("admin@glowgo.app");
 
-    // pending application
-    const pendId = await ctx.db.insert("users", {
-      name: "Kendra Lewis", email: "newprovider@glowgo.test", phone: "",
-      role: "provider", status: "active", ageConfirmed: true,
-    });
+    // pending application (auth account created by authAccounts action)
+    const pendId = (await userByEmail("newprovider@glowgo.test"))._id;
     await ctx.db.insert("providerProfiles", {
       userId: pendId, businessName: "Kendra Glow", tagline: "New on the block", bio: "Esthetician, 5 years airbrush.",
       photoUrl: "", portfolio: [], licenseType: "Esthetician license", licenseNumber: "LIC-900", licenseState: "GA",
@@ -117,10 +116,7 @@ export const seed = mutation({
     const clientIds: any[] = [];
     for (let i = 0; i < clientNames.length; i++) {
       const [first, last] = clientNames[i].toLowerCase().split(" ");
-      const uid = await ctx.db.insert("users", {
-        name: clientNames[i], email: `${first}${last}@glowgo.test`, phone: `678-555-${2000 + i}`,
-        role: "client", status: "active", ageConfirmed: true,
-      });
+      const uid = (await userByEmail(`${first}${last}@glowgo.test`))._id;
       await ctx.db.insert("clientProfiles", {
         userId: uid, skinTone: String(1 + (i % 5)), glowLevel: "natural", sensitivities: "",
         defaultAddress: "Atlanta, GA", defaultLat: ATL[i % ATL.length][0], defaultLng: ATL[i % ATL.length][1],

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useMutation } from "@/lib/use-http-mutation";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useToast } from "@/components/toast";
@@ -12,7 +13,7 @@ const fmtDate = (ms: number) =>
 
 export default function AdminReportsPage() {
   const reports = useQuery(api.adminQueries.adminReports);
-  const resolveReport = useMutation(api.admin.resolveReport);
+  const resolveReport = useMutation("admin:resolveReport");
   const toast = useToast();
   const [busyId, setBusyId] = useState<string | null>(null);
 

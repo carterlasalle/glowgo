@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useMutation } from "@/lib/use-http-mutation";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { fmtMoney, StatusPill } from "@/components/ui";
@@ -56,7 +57,7 @@ export default function AdminProvidersPage() {
 }
 
 function ProviderCard({ p }: { p: ProviderApp }) {
-  const review = useMutation(api.admin.reviewProviderApplication);
+  const review = useMutation("admin:reviewProviderApplication");
   const toast = useToast();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);

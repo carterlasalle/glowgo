@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useMutation } from "@/lib/use-http-mutation";
 import { api } from "@/convex/_generated/api";
 import { Card, fmtTime } from "@/components/ui";
 import { Empty } from "@/components/ui";
@@ -22,7 +23,7 @@ const KIND_LABEL: Record<string, string> = {
 
 export default function NotificationsPage() {
   const notifications = useQuery(api.queries.myNotifications);
-  const markRead = useMutation(api.social.markNotificationsRead);
+  const markRead = useMutation("social:markNotificationsRead");
   const toast = useToast();
 
   const unread = (notifications ?? []).filter((n) => !n.readAt).length;

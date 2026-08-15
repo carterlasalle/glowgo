@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useMutation } from "@/lib/use-http-mutation";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Card, Stars, fmtMoney, fmtTime, fmtTimeShort } from "@/components/ui";
@@ -18,8 +19,8 @@ export default function ProviderDetailPage() {
   const toast = useToast();
 
   const detail = useQuery(api.queries.providerDetail, { userId: providerId });
-  const requestBooking = useMutation(api.requestBooking.requestBooking);
-  const toggleFavorite = useMutation(api.social.toggleFavorite);
+  const requestBooking = useMutation("requestBooking:requestBooking");
+  const toggleFavorite = useMutation("social:toggleFavorite");
 
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [serviceId, setServiceId] = useState<string | null>(null);
@@ -92,7 +93,9 @@ export default function ProviderDetailPage() {
         idemKey: "web-" + crypto.randomUUID(),
       });
       toast("Booking requested! Deposit protected — provider has 60 min to confirm.");
-      router.push(`/app/bookings/${result.bookingId}`);
+      // hard navigation: router.push is unreliable after cross-origin fetches in
+      // the E2E context — a full load always lands on the booking detail.
+      window.location.href = `/app/bookings/${result.bookingId}`;
     } catch (err: any) {
       toast(err?.message ?? "Booking failed");
       setBusy(false);

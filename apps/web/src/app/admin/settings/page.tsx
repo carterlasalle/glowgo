@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useMutation } from "@/lib/use-http-mutation";
 import { api } from "@/convex/_generated/api";
 import { useToast } from "@/components/toast";
 import { AdminShell } from "../shell";
@@ -21,7 +22,7 @@ const FIELDS: { key: string; label: string; hint?: string; testId: string }[] = 
 
 export default function AdminSettingsPage() {
   const settings = useQuery(api.adminQueries.adminSettings);
-  const update = useMutation(api.admin.updateSettings);
+  const update = useMutation("admin:updateSettings");
   const toast = useToast();
   const [busy, setBusy] = useState(false);
 

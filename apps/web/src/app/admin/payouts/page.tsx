@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useMutation } from "@/lib/use-http-mutation";
 import { api } from "@/convex/_generated/api";
 import { fmtMoney, StatusPill } from "@/components/ui";
 import { useToast } from "@/components/toast";
@@ -14,8 +15,8 @@ const shortId = (id: string) => id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8);
 
 export default function AdminPayoutsPage() {
   const data = useQuery(api.adminQueries.adminPayouts);
-  const reauth = useMutation(api.admin.requireAdminReauth);
-  const run = useMutation(api.admin.runPayouts);
+  const reauth = useMutation("admin:requireAdminReauth");
+  const run = useMutation("admin:runPayouts");
   const toast = useToast();
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useMutation } from "@/lib/use-http-mutation";
 import { api } from "@/convex/_generated/api";
 import { Card, StatusPill, fmtTime, fmtTimeShort, fmtMoney, Stars } from "@/components/ui";
 import { useToast } from "@/components/toast";
@@ -18,11 +19,11 @@ export default function BookingDetailPage() {
   const toast = useToast();
 
   const data = useQuery(api.queries.bookingDetail, { bookingId });
-  const confirmBooking = useMutation(api.bookings.confirmBooking);
-  const cancelBooking = useMutation(api.bookings.clientCancelBooking);
-  const openDispute = useMutation(api.admin.openDispute);
-  const sendMessage = useMutation(api.social.sendMessage);
-  const createReview = useMutation(api.social.createReview);
+  const confirmBooking = useMutation("bookings:confirmBooking");
+  const cancelBooking = useMutation("bookings:clientCancelBooking");
+  const openDispute = useMutation("admin:openDispute");
+  const sendMessage = useMutation("social:sendMessage");
+  const createReview = useMutation("social:createReview");
 
   const [code, setCode] = useState("");
   const [tip, setTip] = useState(0);
@@ -42,7 +43,15 @@ export default function BookingDetailPage() {
     );
   }
 
-  const b = data.booking;
+  const b = data?.booking;
+  if (!data) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-12 text-center">
+        <h1 className="font-display text-3xl">Booking not found</h1>
+        <p className="mt-2 text-ink-soft">It may have been removed, or you don't have access to it.</p>
+      </div>
+    );
+  }
   const needsConfirm = b.status === "in_progress" && !!b.confirmCode;
 
   return (
@@ -51,7 +60,7 @@ export default function BookingDetailPage() {
         <Link href="/app/bookings" className="btn btn-ghost btn-sm">
           ← My bookings
         </Link>
-        <StatusPill status={b.status} />
+        <StatusPill status={b.status} data-testid="booking-status" />
         <span className="ml-auto text-xs text-ink-faint">{b.ref}</span>
       </div>
 
@@ -280,7 +289,7 @@ export default function BookingDetailPage() {
         )}
       </Card>
 
-      {(b.status === "confirmed" || b.status === "in_progress") && (
+      {(b.status === "requested" || b.status === "confirmed" || b.status === "in_progress") && (
         <Card className="mb-4 !border-danger-soft">
           <h3 className="font-display text-lg !text-danger">Need to cancel?</h3>
           <div className="mt-2 flex gap-2">
@@ -288,7 +297,6 @@ export default function BookingDetailPage() {
             <button
               className="btn btn-danger"
               onClick={async () => {
-                if (!confirm("Cancel this booking? Refunds follow the 24h policy.")) return;
                 try {
                   await cancelBooking({ bookingId, reason });
                   toast("Booking cancelled");

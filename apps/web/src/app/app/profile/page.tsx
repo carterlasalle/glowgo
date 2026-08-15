@@ -1,6 +1,7 @@
 "use client";
 
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useMutation } from "@/lib/use-http-mutation";
 import { api } from "@/convex/_generated/api";
 import { Card, fmtTime, fmtMoney, fmtTimeShort } from "@/components/ui";
 import { GlowBurst } from "@/components/ui";
@@ -13,8 +14,8 @@ const TAGS = ["even color", "on time", "great prep", "professional", "long lasti
 export default function ProfilePage() {
   const me = useQuery(api.users.me);
   const notifications = useQuery(api.queries.myNotifications);
-  const updateProfile = useMutation(api.social.updateClientProfile);
-  const markRead = useMutation(api.social.markNotificationsRead);
+  const updateProfile = useMutation("social:updateClientProfile");
+  const markRead = useMutation("social:markNotificationsRead");
 
   if (!me) return <div className="mx-auto max-w-md px-4 py-12 text-center text-ink-soft">Loading…</div>;
   const cp = me.clientProfile;

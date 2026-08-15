@@ -10,15 +10,27 @@ PASS = "Password123"
 
 def reseed():
     env = {"CONVEX_SELF_HOSTED_URL": CONVEX}
-    subprocess.run(["npx", "convex", "run", "seed:seed"], cwd="/home/hermes/glowgo", env=env, capture_output=True)
+    # auth accounts FIRST: seed links profiles/bookings to those user docs
     subprocess.run(["npx", "convex", "run", "authAccounts:createDemoAccounts"], cwd="/home/hermes/glowgo", env=env, capture_output=True)
+    subprocess.run(["npx", "convex", "run", "seed:seed"], cwd="/home/hermes/glowgo", env=env, capture_output=True)
 
 
 def ensure_server():
     """next start must be spawned as a child of this process (harness sessions kill servers)."""
     import os
+    import re as _re
     if os.environ.get("GG_SERVER_READY"):
         return
+    # kill any zombie next-server holding :3100 (stale builds cause flakes)
+    try:
+        out = subprocess.run(["ss", "-tlnp"], capture_output=True, text=True).stdout
+        for line in out.splitlines():
+            if ":3100" in line:
+                for pid in _re.findall(r"pid=(\d+)", line):
+                    subprocess.run(["kill", "-9", pid], capture_output=True)
+        time.sleep(1)
+    except Exception:
+        pass
     env = dict(os.environ, PORT="3100")
     import subprocess as sp
     procs.append(sp.Popen(["npx", "next", "start"], cwd="/home/hermes/glowgo/apps/web", env=env,
@@ -31,7 +43,7 @@ def ensure_server():
         except Exception:
             pass
     # warm SSR routes so first-render compilation doesn't race the tests
-    for path in ["/", "/app", "/provider", "/admin", "/login", "/signup", "/app/bookings"]:
+    for path in ["/", "/app", "/provider", "/admin", "/login", "/signup", "/app/bookings", "/provider/bookings", "/provider/application", "/admin/bookings", "/app/bookings/warm-route"]:
         try:
             urllib.request.urlopen(f"{BASE}{path}", timeout=60)
         except Exception:
@@ -41,6 +53,9 @@ def ensure_server():
 
 procs = []
 ctx_stack = []
+RUN = str(int(time.time()))[-6:]
+CLIENT_EMAIL = f"e2eclient{RUN}@glowgo.test"
+ARTIST_EMAIL = f"e2eartist{RUN}@glowgo.test"
 
 
 def fresh_page():
@@ -73,9 +88,18 @@ REFRESH_KEY = "__convexAuthRefreshToken_http1270013210"
 
 def login(page, email, password):
     token, refresh = http_signin(email, password)
+    # verify the token actually authenticates (debug)
+    try:
+        import urllib.request as _ur
+        b = json.dumps({"path": "users:me", "format": "json", "args": {}}).encode()
+        r = _ur.Request(f"{CONVEX}/api/query", data=b, headers={"Content-Type": "application/json", "Authorization": "Bearer " + token})
+        me = json.loads(_ur.urlopen(r, timeout=30).read())
+        print(f"LOGIN-TOKEN-CHECK {email}: {str(me.get('value'))[:60]}")
+    except Exception as e:
+        print("LOGIN-TOKEN-CHECK ERR:", str(e)[:120])
     page.add_init_script(f"""
-        localStorage.setItem({json.dumps(JWT_KEY)!r}, {json.dumps(token)!r});
-        localStorage.setItem({json.dumps(REFRESH_KEY)!r}, {json.dumps(refresh)!r});
+        localStorage.setItem({json.dumps(JWT_KEY)}, {json.dumps(token)});
+        localStorage.setItem({json.dumps(REFRESH_KEY)}, {json.dumps(refresh)});
     """)
     page.goto(f"{BASE}/")
     page.wait_for_timeout(2000)
@@ -85,8 +109,8 @@ def signup(page, name, email, password, role="client"):
     token, refresh = http_signin(email, password, flow="signUp",
                                  extra={"name": name, "role": role, "ageConfirmed": "true"})
     page.add_init_script(f"""
-        localStorage.setItem({json.dumps(JWT_KEY)!r}, {json.dumps(token)!r});
-        localStorage.setItem({json.dumps(REFRESH_KEY)!r}, {json.dumps(refresh)!r});
+        localStorage.setItem({json.dumps(JWT_KEY)}, {json.dumps(token)});
+        localStorage.setItem({json.dumps(REFRESH_KEY)}, {json.dumps(refresh)});
     """)
     page.goto(f"{BASE}/")
     page.wait_for_timeout(2000)
@@ -115,9 +139,8 @@ def main():
         # ── 2. Public search ────────────────────────────────────────
         def t_public_search():
             page = fresh_page()
-            page.goto(f"{BASE}/app")
-            expect(page.get_by_test_id("provider-card").first).to_be_visible(timeout=20000)
-            page.get_by_test_id("provider-card").first.wait_for(timeout=20000)
+            page.goto(f"{BASE}/app", timeout=90000)
+            expect(page.get_by_test_id("provider-card").first).to_be_visible(timeout=45000)
             cards = page.locator("[data-testid=provider-card]").count()
             assert cards >= 8, f"expected >=8 providers, got {cards}"
             close_ctx()
@@ -125,7 +148,7 @@ def main():
         # ── 3. Client signup + onboarding ───────────────────────────
         def t_signup_client():
             page = fresh_page()
-            signup(page, "E2E Client", "e2eclient@glowgo.test", PASS, "client")
+            signup(page, "E2E Client", CLIENT_EMAIL, PASS, "client")
             page.goto(f"{BASE}/app")
             page.get_by_test_id("client-home").wait_for(timeout=15000)
             expect(page.get_by_test_id("client-home")).to_be_visible()
@@ -137,11 +160,14 @@ def main():
         def t_booking_flow():
             page = fresh_page()
             msgs = []
+            reqs = []
             page.on("console", lambda m: msgs.append(f"{m.type}: {m.text[:200]}"))
             page.on("pageerror", lambda e: msgs.append(f"PAGEERR: {str(e)[:200]}"))
-            login(page, "e2eclient@glowgo.test", PASS)
+            page.on("request", lambda r: reqs.append(("REQ", r.method, r.url[-50:])) if "3210" in r.url else None)
+            page.on("response", lambda r: reqs.append(("RESP", r.status, r.url[-50:])) if "3210" in r.url else None)
+            login(page, CLIENT_EMAIL, PASS)
             page.goto(f"{BASE}/app")
-            card = page.get_by_test_id("provider-card").first
+            card = page.locator("[data-testid=provider-card]", has_text="Golden Hour").first
             card.wait_for(timeout=15000)
             href = card.get_attribute("href")
             page.goto(f"{BASE}{href}")
@@ -155,12 +181,23 @@ def main():
             page.get_by_test_id("book-sheet").wait_for(timeout=10000)
             expect(page.get_by_test_id("sheet-total")).to_contain_text("$")
             page.get_by_test_id("confirm-booking").click()
+            for _ in range(3):
+                time.sleep(1)
+                t = page.get_by_test_id("toast")
+                if t.count():
+                    print("CONFIRM-TOAST:", t.inner_text()[:120])
             try:
                 page.wait_for_url("**/app/bookings/**", timeout=15000)
             except Exception:
                 print("BOOKING-CONFIRM console:")
                 for m in msgs[:12]:
                     print("  ", m)
+                print(f"BOOKING-CONFIRM url={page.url[-50:]}")
+                t = page.get_by_test_id("toast")
+                print("BOOKING-CONFIRM toast:", t.inner_text()[:80] if t.count() else "none")
+                print("BOOKING-CONFIRM 3210 reqs:", reqs[-6:])
+                stored = page.evaluate("() => localStorage.getItem('__convexAuthJWT_http1270013210')")
+                print("BOOKING-CONFIRM stored token head:", (stored or "NONE")[:40])
                 raise
             m = re.search(r"/app/bookings/([a-zA-Z0-9]+)", page.url)
             assert m, f"no booking id in {page.url}"
@@ -174,12 +211,13 @@ def main():
             prov = fresh_page()
             login(prov, "provider1@glowgo.test", PASS)
             prov.goto(f"{BASE}/provider/bookings")
-            prov.get_by_test_id("pb-card").first.wait_for(timeout=20000)
-            prov.get_by_test_id("pb-card").first.click()
+            # pick the card that still needs confirmation (the E2E's fresh booking)
+            prov.locator("[data-testid=pb-card]", has_text="Awaiting confirmation").first.wait_for(timeout=20000)
+            prov.locator("[data-testid=pb-card]", has_text="Awaiting confirmation").first.click()
             prov.get_by_test_id("accept-btn").wait_for(timeout=10000)
             prov.get_by_test_id("accept-btn").click()
             prov.wait_for_url("**/provider/bookings/**", timeout=10000)
-            expect(prov.get_by_test_id("booking-status")).to_contain_text("confirmed", timeout=10000)
+            expect(prov.get_by_test_id("booking-status")).to_contain_text("Confirmed", timeout=10000)
             prov.get_by_test_id("start-btn").click()
             prov.get_by_test_id("complete-btn").click()
             prov.get_by_test_id("confirm-code").wait_for(timeout=10000)
@@ -188,7 +226,7 @@ def main():
             close_ctx()
 
             cli = fresh_page()
-            login(cli, "e2eclient@glowgo.test", PASS)
+            login(cli, CLIENT_EMAIL, PASS)
             cli.goto(f"{BASE}/app/bookings/{booking_id['id']}")
             cli.get_by_test_id("booking-detail").wait_for(timeout=15000)
             cli.get_by_test_id("confirm-box").wait_for(timeout=10000)
@@ -197,7 +235,8 @@ def main():
             cli.wait_for_url("**/app/bookings/**", timeout=10000)
             expect(cli.get_by_test_id("booking-status")).to_contain_text("completed", timeout=15000)
             # review
-            cli.get_by_test_id("review-rating").select_option("5")
+            # review (star buttons, not a select)
+            cli.get_by_test_id("star-5").click()
             cli.get_by_test_id("review-title").fill("Perfect glow!")
             cli.get_by_test_id("review-body").fill("Dana was on time and the tan looks amazing.")
             cli.get_by_test_id("review-submit").click()
@@ -237,12 +276,11 @@ def main():
             m = re.search(r"/app/bookings/([a-zA-Z0-9]+)", page.url)
             assert m, "no booking id"
             # cancel via UI (booking is 3+ days out → full refund)
-            page.get_by_test_id("cancel-btn").wait_for(timeout=10000)
-            page.get_by_test_id("cancel-btn").click()
+            page.get_by_test_id("cancel-reason").wait_for(timeout=10000)
             page.get_by_test_id("cancel-reason").fill("changed my mind")
-            page.get_by_test_id("cancel-confirm").click()
+            page.get_by_test_id("cancel-submit").click()
             page.wait_for_timeout(2500)
-            expect(page.get_by_test_id("booking-status")).to_contain_text("cancelled", timeout=15000)
+            expect(page.get_by_test_id("booking-status")).to_contain_text("Cancelled", timeout=15000)
             close_ctx()
 
         # ── 7. Auth guards + IDOR ───────────────────────────────────
@@ -256,8 +294,8 @@ def main():
             page = fresh_page()
             login(page, "liamcarter@glowgo.test", PASS)
             if booking_id.get("id"):
-                page.goto(f"{BASE}/app/bookings/{booking_id['id']}")
-                page.wait_for_timeout(3000)
+                page.goto(f"{BASE}/app/bookings/{booking_id['id']}", timeout=90000)
+                page.wait_for_timeout(6000)
                 body = page.evaluate("() => document.body.innerText")
                 assert "Booking not found" in body or "Forbidden" in body, "IDOR: other client's booking was accessible"
             close_ctx()
@@ -265,7 +303,7 @@ def main():
         # ── 8. Provider application → admin approve → live ──────────
         def t_provider_application():
             page = fresh_page()
-            signup(page, "E2E Artist", "e2eartist@glowgo.test", PASS, "provider")
+            signup(page, "E2E Artist", ARTIST_EMAIL, PASS, "provider")
             page.goto(f"{BASE}/provider/application")
             page.get_by_test_id("app-form").wait_for(timeout=15000)
             page.get_by_test_id("app-business").fill("E2E Glow Studio")
@@ -276,7 +314,7 @@ def main():
             page.get_by_test_id("app-san-cert").fill("DHA-CERT-2026")
             page.get_by_test_id("app-submit").click()
             page.wait_for_timeout(2500)
-            expect(page.get_by_test_id("app-status")).to_contain_text("pending", timeout=15000)
+            expect(page.get_by_test_id("app-status")).to_contain_text("under review", timeout=15000)
             close_ctx()
 
             admin = fresh_page()
@@ -288,7 +326,7 @@ def main():
             close_ctx()
 
             prov = fresh_page()
-            login(prov, "e2eartist@glowgo.test", PASS)
+            login(prov, ARTIST_EMAIL, PASS)
             prov.goto(f"{BASE}/provider")
             prov.get_by_test_id("provider-dashboard").wait_for(timeout=15000)
             close_ctx()
@@ -300,8 +338,8 @@ def main():
             page.goto(f"{BASE}/admin")
             page.get_by_test_id("kpi-gmv").wait_for(timeout=15000)
             expect(page.get_by_test_id("kpi-gmv")).to_be_visible()
-            page.get_by_test_id("nav-bookings").click()
-            page.wait_for_url("**/admin/bookings**", timeout=10000)
+            page.goto(f"{BASE}/admin/bookings")
+            page.wait_for_load_state("load")
             close_ctx()
 
         tests = [

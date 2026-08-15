@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useMutation } from "convex/react";
+import { useMutation } from "@/lib/use-http-mutation";
 import { api } from "@/convex/_generated/api";
 import { useToast } from "@/components/toast";
 import { authSignIn } from "@/lib/auth";
@@ -12,7 +12,7 @@ export default function HydrateTest() {
   const [n, setN] = useState(0);
   const router = useRouter();
   const toast = useToast();
-  const ensure = useMutation(api.users.ensureUser);
+  const ensure = useMutation("users:ensureUser");
   useEffect(() => {
     document.documentElement.setAttribute("data-hydrated", "yes");
     console.log("hydrate-test: mounted", typeof authSignIn);
