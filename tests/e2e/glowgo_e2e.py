@@ -210,18 +210,15 @@ def main():
         def t_accept_confirm_review():
             prov = fresh_page()
             login(prov, "provider1@glowgo.test", PASS)
-            prov.goto(f"{BASE}/provider/bookings")
-            # pick the card that still needs confirmation (the E2E's fresh booking)
-            prov.locator("[data-testid=pb-card]", has_text="Awaiting confirmation").first.wait_for(timeout=20000)
-            prov.locator("[data-testid=pb-card]", has_text="Awaiting confirmation").first.click()
-            prov.get_by_test_id("accept-btn").wait_for(timeout=10000)
+            # go straight to the booking created by t_booking_flow
+            prov.goto(f"{BASE}/provider/bookings/{booking_id['id']}")
+            prov.get_by_test_id("accept-btn").wait_for(timeout=15000)
             prov.get_by_test_id("accept-btn").click()
-            prov.wait_for_url("**/provider/bookings/**", timeout=10000)
-            expect(prov.get_by_test_id("booking-status")).to_contain_text("Confirmed", timeout=10000)
+            expect(prov.get_by_test_id("status-confirmed")).to_contain_text("Confirmed", timeout=10000)
             prov.get_by_test_id("start-btn").click()
             prov.get_by_test_id("complete-btn").click()
-            prov.get_by_test_id("confirm-code").wait_for(timeout=10000)
-            code = prov.get_by_test_id("confirm-code").inner_text()
+            prov.get_by_test_id("code-box").wait_for(timeout=10000)
+            code = prov.get_by_test_id("confirm-code").inner_text().strip()
             assert len(code.strip()) >= 4, f"bad code {code}"
             close_ctx()
 
@@ -229,11 +226,16 @@ def main():
             login(cli, CLIENT_EMAIL, PASS)
             cli.goto(f"{BASE}/app/bookings/{booking_id['id']}")
             cli.get_by_test_id("booking-detail").wait_for(timeout=15000)
-            cli.get_by_test_id("confirm-box").wait_for(timeout=10000)
+            try:
+                cli.get_by_test_id("confirm-box").wait_for(timeout=10000)
+            except Exception:
+                print("CLI-BODY:", cli.evaluate("() => document.body.innerText.slice(0, 600)").replace("\n", " | "))
+                print("CLI-BOX-COUNT:", cli.locator("[data-testid=confirm-box]").count())
+                raise
             cli.get_by_test_id("confirm-code-input").fill(code.strip())
             cli.get_by_test_id("confirm-submit").click()
             cli.wait_for_url("**/app/bookings/**", timeout=10000)
-            expect(cli.get_by_test_id("booking-status")).to_contain_text("completed", timeout=15000)
+            expect(cli.get_by_test_id("status-completed")).to_contain_text("Completed", timeout=15000)
             # review
             # review (star buttons, not a select)
             cli.get_by_test_id("star-5").click()
@@ -280,7 +282,7 @@ def main():
             page.get_by_test_id("cancel-reason").fill("changed my mind")
             page.get_by_test_id("cancel-submit").click()
             page.wait_for_timeout(2500)
-            expect(page.get_by_test_id("booking-status")).to_contain_text("Cancelled", timeout=15000)
+            expect(page.get_by_test_id("status-cancelled")).to_contain_text("Cancelled", timeout=15000)
             close_ctx()
 
         # ── 7. Auth guards + IDOR ───────────────────────────────────
@@ -328,7 +330,7 @@ def main():
             prov = fresh_page()
             login(prov, ARTIST_EMAIL, PASS)
             prov.goto(f"{BASE}/provider")
-            prov.get_by_test_id("provider-dashboard").wait_for(timeout=15000)
+            prov.get_by_test_id("provider-home").wait_for(timeout=15000)
             close_ctx()
 
         # ── 9. Admin dashboard ──────────────────────────────────────

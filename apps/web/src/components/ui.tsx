@@ -62,8 +62,8 @@ export function StatusPill({ status }: { status: string }) {
   );
 }
 
-export function Card({ children, className = "", hover = false }: { children: ReactNode; className?: string; hover?: boolean }) {
-  return <div className={`card ${hover ? "card-hover" : ""} ${className}`}>{children}</div>;
+export function Card({ children, className = "", hover = false, ...rest }: { children: ReactNode; className?: string; hover?: boolean } & Record<string, unknown>) {
+  return <div className={`card ${hover ? "card-hover" : ""} ${className}`} {...rest}>{children}</div>;
 }
 
 export function GlowBurst({ children }: { children: ReactNode }) {

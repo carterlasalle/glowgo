@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Component, ReactNode, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "convex/react";
@@ -12,12 +12,38 @@ import type { Id } from "@/convex/_generated/dataModel";
 
 const TIP_OPTIONS = [500, 1000, 1500, 2000];
 
+class Boundary extends Component<{ children: ReactNode }, { err: string | null }> {
+  state = { err: null as string | null };
+  static getDerivedStateFromError(e: unknown) {
+    return { err: String((e as Error)?.message ?? e).slice(0, 200) };
+  }
+  render() {
+    if (this.state.err) {
+      return (
+        <div className="mx-auto max-w-2xl px-4 py-12 text-center" data-testid="not-found">
+          <h1 className="font-display text-3xl">Booking not found</h1>
+          <p className="mt-2 text-ink-soft">It may have been removed, or you don&apos;t have access to it.</p>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function BookingDetailPage() {
   const params = useParams<{ id: string }>();
   const bookingId = params.id as Id<"bookings">;
+
+  return (
+    <Boundary>
+      <InnerPage bookingId={bookingId} />
+    </Boundary>
+  );
+}
+
+function InnerPage({ bookingId }: { bookingId: Id<"bookings"> }) {
   const router = useRouter();
   const toast = useToast();
-
   const data = useQuery(api.queries.bookingDetail, { bookingId });
   const confirmBooking = useMutation("bookings:confirmBooking");
   const cancelBooking = useMutation("bookings:clientCancelBooking");
@@ -34,21 +60,12 @@ export default function BookingDetailPage() {
   const [reviewBody, setReviewBody] = useState("");
   const [reviewTags, setReviewTags] = useState<string[]>([]);
 
-  if (!data) {
+  const b = data?.booking;
+  if (!b) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center text-ink-soft">
         <div className="mb-2 text-4xl">🌙</div>
         <b className="text-ink">Booking not found</b>
-      </div>
-    );
-  }
-
-  const b = data?.booking;
-  if (!data) {
-    return (
-      <div className="mx-auto max-w-2xl px-4 py-12 text-center">
-        <h1 className="font-display text-3xl">Booking not found</h1>
-        <p className="mt-2 text-ink-soft">It may have been removed, or you don't have access to it.</p>
       </div>
     );
   }
