@@ -15,7 +15,11 @@ import { api } from "@/convex/_generated/api";
 // (2) expose ensureAuthed() so critical mutations can await server-confirmed
 // identity before firing.
 
-const JWT_KEY = "__convexAuthJWT_http1270013210";
+const CONVEX_URL = process.env.NEXT_PUBLIC_CONVEX_URL ?? "http://127.0.0.1:3210";
+// Must match the storage key used by lib/auth.ts (which derives it from the
+// same CONVEX_URL), so prod deployments read the tokens stored under the
+// production URL's key — not the localhost one.
+const JWT_KEY = `__convexAuthJWT_${CONVEX_URL.replace(/[^a-z0-9]/gi, "")}`;
 
 interface AuthState {
   isLoading: boolean;
