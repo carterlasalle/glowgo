@@ -13,7 +13,7 @@
     "@cloudflare/kumo": "^2.10.0",
     "@convex-dev/auth": "^0.0.95",
     "@phosphor-icons/react": "^2.1.10",
-    "convex": "^1.44.0",
+    "convex": "^1.52.0",
     "gsap": "^3.15.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.31.0",
