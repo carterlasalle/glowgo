@@ -7,7 +7,7 @@
   ],
   "devDependencies": {
     "@convex-dev/auth": "^0.0.95",
-    "convex": "^1.44.0"
+    "convex": "^1.52.0"
   },
   "scripts": {
     "dev:web": "npm run dev -w apps/web",
