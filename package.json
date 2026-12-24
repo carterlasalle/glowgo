@@ -6,7 +6,7 @@
     "apps/web"
   ],
   "devDependencies": {
-    "@convex-dev/auth": "^0.0.95",
+    "@convex-dev/auth": "^2.1.0",
     "convex": "^1.44.0"
   },
   "scripts": {
